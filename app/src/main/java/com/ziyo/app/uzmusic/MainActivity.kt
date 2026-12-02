@@ -46,7 +46,7 @@ class MainActivity : Activity() {
         val header = TextView(this).apply {
             text = "UzMusic"
             textSize = 22f
-            setTextColor(Color.WHITE
+            setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             setPadding(0, 40, 0, 40)
             setBackgroundColor(Color.parseColor("#1F1F1F"))
@@ -305,4 +305,4 @@ class MainActivity : Activity() {
             return list
         }
     }
-})
+}
