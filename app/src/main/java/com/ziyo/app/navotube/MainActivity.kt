@@ -9,25 +9,25 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.widget.*
 
 class MainActivity : Activity() {
 
-    var dbHelper: DatabaseHelper
-    var videoContainer: LinearLayout
-    var watchContainer: LinearLayout
-    var historyContainer: LinearLayout
-    var uploadContainer: LinearLayout
+    lateinit var dbHelper: DatabaseHelper
+    lateinit var videoContainer: LinearLayout
+    lateinit var watchContainer: LinearLayout
+    lateinit var historyContainer: LinearLayout
+    lateinit var uploadContainer: LinearLayout
 
-    var videoListLayout: LinearLayout
-    var historyListLayout: LinearLayout
+    lateinit var videoListLayout: LinearLayout
+    lateinit var historyListLayout: LinearLayout
 
-    var webViewContainer: FrameLayout
-    var currentVideoTitle: TextView
+    lateinit var webViewContainer: FrameLayout
+    lateinit var currentVideoTitle: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> android.os.Handler(android.os.Looper.getMainLooper()).post { setContentView(android.widget.ScrollView(this).apply { addView(android.widget.TextView(this@MainActivity).apply { text = "Xato: " + android.util.Log.getStackTraceString(e); setPadding(32,32,32,32) }) }) } }
         Thread.setDefaultUncaughtExceptionHandler { _, e -> android.os.Handler(android.os.Looper.getMainLooper()).post { setContentView(android.widget.ScrollView(this).apply { addView(android.widget.TextView(this@MainActivity).apply { text = "Xato: " + android.util.Log.getStackTraceString(e); setPadding(32,32,32,32) }) }) } }
         dbHelper = DatabaseHelper(this)
 
@@ -394,8 +394,7 @@ class MainActivity : Activity() {
             val db = writableDatabase
             val values = ContentValues().apply {
                 put("title", title)
-                put("url", url)
-            }
+                put("url", url}
             db.insert("history", null, values)
         }
 
@@ -415,4 +414,4 @@ class MainActivity : Activity() {
             return list
         }
     }
-}
+})
