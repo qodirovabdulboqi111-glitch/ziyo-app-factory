@@ -43,7 +43,7 @@ class MainActivity : Activity() {
     private var currentSourceIndex = 0
     private var isClipMode = true
     private var currentSingerIndex = 0
-    private var countDownTimer: CountDownTimer? = nullptr
+    private var countDownTimer: CountDownTimer? = null
 
     private val defaultSingers = arrayOf(
         "Sherali Jo'rayev", "Ozoda Nursaidova", "Botir Qodirov", "Yulduz Usmonova",
@@ -52,10 +52,11 @@ class MainActivity : Activity() {
     )
     private val singerCheckBoxes = mutableListOf<CheckBox>()
     private val offlineTracks = mutableListOf<File>()
-    private var mediaPlayer: MediaPlayer? = nullptr
+    private var mediaPlayer: MediaPlayer? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> android.os.Handler(android.os.Looper.getMainLooper()).post { setContentView(android.widget.ScrollView(this).apply { addView(android.widget.TextView(this@MainActivity).apply { text = "Xato: " + android.util.Log.getStackTraceString(e); setPadding(32,32,32,32) }) }) } }
         Thread.setDefaultUncaughtExceptionHandler { _, e -> android.os.Handler(android.os.Looper.getMainLooper()).post { setContentView(android.widget.ScrollView(this).apply { addView(android.widget.TextView(this@MainActivity).apply { text = "Xato: " + android.util.Log.getStackTraceString(e); setPadding(32,32,32,32) }) }) } }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
