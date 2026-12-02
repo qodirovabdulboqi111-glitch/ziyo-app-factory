@@ -1,6 +1,5 @@
 package com.ziyo.app.uzmusic
 
-import android.app.Activity
 import android.app.DownloadManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -18,149 +17,118 @@ import android.view.ViewGroup
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.*
+import androidx.appcompat.app.AppCompatActivity
 import java.io.File
 
-class MainActivity : Activity() {
+class MainActivity : AppCompatActivity() {
 
     private lateinit var rootLayout: LinearLayout
-    private lateinit var topBarLayout: LinearLayout
     private lateinit var contentLayout: LinearLayout
-    private lateinit var bottomNavLayout: LinearLayout
+    private lateinit var navBar: LinearLayout
 
-    // Views for Search / Online Tab
-    private lateinit var searchLayout: LinearLayout
+    // Tabs
+    private lateinit var searchViewContainer: LinearLayout
+    private lateinit var playerViewContainer: LinearLayout
+    private lateinit var downloadsViewContainer: LinearLayout
+
+    // Search & WebView
     private lateinit var searchInput: EditText
-    private lateinit var searchBtn: Button
-    private lateinit var searchWebView: WebView
-
-    // Views for Player Tab
-    private lateinit var playerLayout: LinearLayout
+    private lateinit var searchButton: Button
+    private lateinit var webView: WebView
+    
+    // Player
+    private lateinit var videoView: VideoView
     private lateinit var mediaPlayer: MediaPlayer
     private lateinit var playerStatusText: TextView
-    private lateinit var playPauseBtn: Button
-    private lateinit var stopBtn: Button
+    private lateinit var btnPlayStop: Button
 
-    // Views for Downloads Tab
-    private lateinit var downloadsLayout: LinearLayout
+    // Downloads
     private lateinit var downloadsListView: ListView
     private lateinit var downloadsAdapter: ArrayAdapter<String>
-    private val downloadFileList = ArrayList<File>()
+    private lateinit var downloadFilesList: ArrayList<File>
 
     private var currentPlayingFile: File? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Root Container
+        // ROOT LAYOUT
         rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             setBackgroundColor(Color.parseColor("#121212"))
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
         }
 
-        // Top App Title Bar
-        topBarLayout = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.parseColor("#1F1F1F"))
-            setPadding(30, 30, 30, 30)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        }
-        val titleText = TextView(this).apply {
-            text = "ZiyoMusic Pro"
-            setTextColor(Color.WHITE)
-            textSize = 20f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-        }
-        topBarLayout.addView(titleText)
-        rootLayout.addView(topBarLayout)
-
-        // Content Dynamic Area (Tabs)
+        // CONTENT LAYOUT
         contentLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f
-            )
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         }
-        rootLayout.addView(contentLayout)
 
-        // Bottom Navigation Bar
-        bottomNavLayout = LinearLayout(this).apply {
+        // CREATE VIEWS
+        createSearchView()
+        createPlayerView()
+        createDownloadsView()
+
+        contentLayout.addView(searchViewContainer)
+        contentLayout.addView(playerViewContainer)
+        contentLayout.addView(downloadsViewContainer)
+
+        showTab(0)
+
+        // NAVIGATION BAR
+        navBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.parseColor("#1F1F1F"))
-            setPadding(10, 15, 10, 15)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 140)
+            setBackgroundColor(Color.parseColor("#1E1E1E"))
+            gravity = Gravity.CENTER
         }
 
-        val tabSearchBtn = createNavButton("Qidiruv")
-        val tabPlayerBtn = createNavButton("Pleyer")
-        val tabDownloadsBtn = createNavButton("Yuklamalar")
-
-        bottomNavLayout.addView(tabSearchBtn)
-        bottomNavLayout.addView(tabPlayerBtn)
-        bottomNavLayout.addView(tabDownloadsBtn)
-        rootLayout.addView(bottomNavLayout)
-
-        // Initialize Tabs Content
-        initSearchTab()
-        initPlayerTab()
-        initDownloadsTab()
-
-        // Tab Click Listeners
-        tabSearchBtn.setOnClickListener { switchTab(0) }
-        tabPlayerBtn.setOnClickListener { switchTab(1) }
-        tabDownloadsBtn.setOnClickListener { 
-            switchTab(2)
+        val btnTabSearch = createNavButton("Qidiruv") { showTab(0) }
+        val btnTabPlayer = createNavButton("Pleyer") { showTab(1) }
+        val btnTabDownloads = createNavButton("Yuklamalar") {
+            showTab(2)
             refreshDownloadsList()
         }
 
-        // Default Tab
-        switchTab(0)
+        navBar.addView(btnTabSearch)
+        navBar.addView(btnTabPlayer)
+        navBar.addView(btnTabDownloads)
+
+        rootLayout.addView(contentLayout)
+        rootLayout.addView(navBar)
 
         setContentView(rootLayout)
+        loadDownloadsData()
     }
 
-    private fun createNavButton(title: String): Button {
+    private fun createNavButton(title: String, onClick: () -> Unit): Button {
         return Button(this).apply {
             text = title
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.TRANSPARENT)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+            setOnClickListener { onClick() }
         }
     }
 
-    private fun switchTab(index: Int) {
-        searchLayout.visibility = if (index == 0) View.VISIBLE else View.GONE
-        playerLayout.visibility = if (index == 1) View.VISIBLE else View.GONE
-        downloadsLayout.visibility = if (index == 2) View.VISIBLE else View.GONE
+    private fun showTab(index: Int) {
+        searchViewContainer.visibility = if (index == 0) View.VISIBLE else View.GONE
+        playerViewContainer.visibility = if (index == 1) View.VISIBLE else View.GONE
+        downloadsViewContainer.visibility = if (index == 2) View.VISIBLE else View.GONE
     }
 
-    private fun initSearchTab() {
-        searchLayout = LinearLayout(this).apply {
+    // 1. QIDIRUV VA WEBVIEW
+    private fun createSearchView() {
+        searchViewContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT)
             setPadding(20, 20, 20, 20)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.MATCH_PARENT
-            )
         }
 
-        val subLayout = LinearLayout(this).apply {
+        val topRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
 
         searchInput = EditText(this).apply {
@@ -170,239 +138,179 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
 
-        searchBtn = Button(this).apply {
-            text = "Qidirish"
-            setBackgroundColor(Color.parseColor("#333333"))
+        searchButton = Button(this).apply {
+            text = "Qidir"
             setTextColor(Color.WHITE)
+            setBackgroundColor(Color.parseColor("#333333"))
             setOnClickListener {
                 val query = searchInput.text.toString().trim()
                 if (query.isNotEmpty()) {
-                    searchWebView.loadUrl("https://m.youtube.com/results?search_query=" + Uri.encode(query))
+                    val url = "https://m.youtube.com/results?search_query=" + Uri.encode(query)
+                    webView.loadUrl(url)
+                } else {
+                    Toast.makeText(this@MainActivity, "Matn kiriting", Toast.LENGTH_SHORT).show()
                 }
             }
         }
 
-        subLayout.addView(searchInput)
-        subLayout.addView(searchBtn)
-        searchLayout.addView(subLayout)
+        topRow.addView(searchInput)
+        topRow.addView(searchButton)
 
-        searchWebView = WebView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.MATCH_PARENT
-            ).apply {
-                topMargin = 20
-            }
+        webView = WebView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT)
             settings.javaScriptEnabled = true
             webViewClient = WebViewClient()
-            loadUrl("https://m.youtube.com")
         }
-        searchLayout.addView(searchWebView)
 
-        contentLayout.addView(searchLayout)
+        searchViewContainer.addView(topRow)
+        searchViewContainer.addView(webView)
+        webView.loadUrl("https://m.youtube.com")
     }
 
-    private fun initPlayerTab() {
-        playerLayout = LinearLayout(this).apply {
+    // 2. PLEYER REJIMI
+    private fun createPlayerView() {
+        playerViewContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT)
             gravity = Gravity.CENTER
-            setPadding(40, 40, 40, 40)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.MATCH_PARENT
-            )
+            setPadding(20, 20, 20, 20)
             visibility = View.GONE
+        }
+
+        videoView = VideoView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 600)
         }
 
         playerStatusText = TextView(this).apply {
-            text = "Hozirda hech narsa ijro etilmayapti"
+            text = "Hozir hech narsa ijro etilmayapti"
             setTextColor(Color.WHITE)
-            textSize = 18f
+            textSize = 16f
             gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 40)
+            setPadding(0, 30, 0, 30)
         }
-        playerLayout.addView(playerStatusText)
 
-        mediaPlayer = MediaPlayer()
-
-        playPauseBtn = Button(this).apply {
-            text = "Ijro etish"
-            setBackgroundColor(Color.parseColor("#333333"))
+        btnPlayStop = Button(this).apply {
+            text = "To'xtatib turish / Davom etish"
             setTextColor(Color.WHITE)
-            layoutParams = LinearLayout.LayoutParams(400, 150)
+            setBackgroundColor(Color.parseColor("#333333"))
             setOnClickListener {
                 if (mediaPlayer.isPlaying) {
                     mediaPlayer.pause()
-                    text = "Davom etish"
+                    if (videoView.isPlaying) videoView.pause()
+                    playerStatusText.text = "Pauza qilindi"
                 } else {
                     mediaPlayer.start()
-                    text = "Pauza"
+                    playerStatusText.text = "Ijro etilmoqda..."
                 }
             }
         }
-        playerLayout.addView(playPauseBtn)
 
-        stopBtn = Button(this).apply {
-            text = "To'xtatish"
-            setBackgroundColor(Color.parseColor("#552222"))
-            setTextColor(Color.WHITE)
-            layoutParams = LinearLayout.LayoutParams(400, 150).apply {
-                topMargin = 30
-            }
-            setOnClickListener {
-                try {
-                    if (mediaPlayer.isPlaying) {
-                        mediaPlayer.stop()
-                    }
-                    mediaPlayer.reset()
-                    playerStatusText.text = "To'xtatildi"
-                    playPauseBtn.text = "Ijro etish"
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
-            }
-        }
-        playerLayout.addView(stopBtn)
+        playerViewContainer.addView(videoView)
+        playerViewContainer.addView(playerStatusText)
+        playerViewContainer.addView(btnPlayStop)
 
-        contentLayout.addView(playerLayout)
+        mediaPlayer = MediaPlayer()
     }
 
-    private fun initDownloadsTab() {
-        downloadsLayout = LinearLayout(this).apply {
+    // 3. MENING YUKLAMALARIM
+    private fun createDownloadsView() {
+        downloadsViewContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT)
             setPadding(20, 20, 20, 20)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.MATCH_PARENT
-            )
             visibility = View.GONE
         }
 
-        val headerDownloads = TextView(this).apply {
-            text = "Saqlangan treklar (Music/Downloads)"
-            setTextColor(Color.GRAY)
-            textSize = 14f
+        val title = TextView(this).apply {
+            text = "Mening yuklamalarim"
+            setTextColor(Color.WHITE)
+            textSize = 20f
             setPadding(0, 0, 0, 20)
         }
-        downloadsLayout.addView(headerDownloads)
 
         downloadsListView = ListView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.MATCH_PARENT
-            )
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT)
         }
 
+        downloadsViewContainer.addView(title)
+        downloadsViewContainer.addView(downloadsListView)
+
+        downloadFilesList = ArrayList()
         downloadsAdapter = object : ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, ArrayList()) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-                val view = super.getView(position, convertView, parent) as TextView
-                view.setTextColor(Color.WHITE)
-                view.setBackgroundColor(Color.parseColor("#1A1A1A"))
+                val view = super.getView(position, convertView, parent)
+                val tv = view.findViewById<TextView>(android.R.id.text1)
+                tv.setTextColor(Color.WHITE)
                 return view
             }
         }
-
         downloadsListView.adapter = downloadsAdapter
 
         downloadsListView.setOnItemClickListener { _, _, position, _ ->
-            if (position < downloadFileList.size) {
-                val file = downloadFileList[position]
+            if (position < downloadFilesList.size) {
+                val file = downloadFilesList[position]
                 playOfflineFile(file)
             }
         }
 
         downloadsListView.setOnItemLongClickListener { _, _, position, _ ->
-            if (position < downloadFileList.size) {
-                val file = downloadFileList[position]
+            if (position < downloadFilesList.size) {
+                val file = downloadFilesList[position]
                 if (file.exists()) {
                     file.delete()
-                    Toast.INSTANCE(this, "O'chirildi: ${file.name}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "O'chirildi: ${file.name}", Toast.LENGTH_SHORT).show()
                     refreshDownloadsList()
                 }
             }
             true
         }
-
-        downloadsLayout.addView(downloadsListView)
-        contentLayout.addView(downloadsLayout)
     }
 
-    private fun refreshDownloadsList() {
-        downloadFileList.clear()
+    private fun loadDownloadsData() {
+        downloadFilesList.clear()
         val musicDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
         if (musicDir.exists() && musicDir.isDirectory) {
-            musicDir.listFiles()?.let {
-                for (file in it) {
+            val files = musicDir.listFiles()
+            if (files != null) {
+                for (file in files) {
                     if (file.isFile) {
-                        downloadFileList.add(file)
+                        downloadFilesList.add(file)
                     }
                 }
             }
         }
+    }
 
+    private fun refreshDownloadsList() {
+        loadDownloadsData()
         val displayList = ArrayList<String>()
-        for (file in downloadFileList) {
+        for (file in downloadFilesList) {
             val sizeMb = file.length() / (1024 * 1024)
-            displayList.add("${file.name}  ($sizeMb MB)")
+            displayList.add("${file.name} (${sizeMb} MB)")
         }
-
         downloadsAdapter.clear()
         downloadsAdapter.addAll(displayList)
         downloadsAdapter.notifyDataSetChanged()
     }
 
     private fun playOfflineFile(file: File) {
+        currentPlayingFile = file
+        showTab(1) // Pleyer tabiga o'tish
         try {
-            currentPlayingFile = file
             mediaPlayer.reset()
             mediaPlayer.setDataSource(file.absolutePath)
             mediaPlayer.prepare()
             mediaPlayer.start()
-
             playerStatusText.text = "Ijro etilmoqda: ${file.name}"
-            playPauseBtn.text = "Pauza"
-            switchTab(1)
         } catch (e: Exception) {
-            e.printStackTrace()
-            Toast.makeText(this, "Faylni ochib bo'lmadi", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    // Method to trigger download (Can be called from WebView integration if needed)
-    fun startDownload(url: String, fileName: String) {
-        try {
-            val request = DownloadManager.Request(Uri.parse(url)).apply {
-                setTitle(fileName)
-                setDescription("ZiyoMusic Pro orqali yuklanmoqda...")
-                setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                setDestinationInExternalPublicDir(Environment.DIRECTORY_MUSIC, fileName)
-            }
-            val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            manager.enqueue(request)
-            Toast.makeText(this, "Yuklash boshlandi: $fileName", Toast.LENGTH_SHORT).show()
-        } catch (e: Exception) {
-            e.printStackTrace()
-            Toast.makeText(this, "Yuklab bo'lmadi", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    override fun onBackPressed() {
-        if (searchLayout.visibility == View.VISIBLE && searchWebView.canGoBack()) {
-            searchWebView.goBack()
-        } else {
-            super.onBackPressed()
+            Toast.makeText(this, "Faylni ochishda xatolik", Toast.LENGTH_SHORT).show()
         }
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        try {
-            if (mediaPlayer.isPlaying) {
-                mediaPlayer.stop()
-            }
+        if (::mediaPlayer.isInitialized) {
             mediaPlayer.release()
-        } catch (e: Exception) {
-            e.printStackTrace()
         }
     }
 }
