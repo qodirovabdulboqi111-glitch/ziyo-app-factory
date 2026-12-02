@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.ZiyoMusicPro" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">#121212</item>
+        <item name="colorPrimary">#1DB954</item>
+        <item name="colorAccent">#1DB954</item>
+    </style>
+</resources>
