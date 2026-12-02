@@ -394,7 +394,8 @@ class MainActivity : Activity() {
             val db = writableDatabase
             val values = ContentValues().apply {
                 put("title", title)
-                put("url", url}
+                put("url", url)
+            }
             db.insert("history", null, values)
         }
 
@@ -414,4 +415,4 @@ class MainActivity : Activity() {
             return list
         }
     }
-})
+}
