@@ -55,6 +55,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Thread.setDefaultUncaughtExceptionHandler { _, e -> android.os.Handler(android.os.Looper.getMainLooper()).post { setContentView(android.widget.ScrollView(this).apply { addView(android.widget.TextView(this@MainActivity).apply { text = "Xato: " + android.util.Log.getStackTraceString(e); setPadding(32,32,32,32) }) }) } }
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> android.os.Handler(android.os.Looper.getMainLooper()).post { setContentView(android.widget.ScrollView(this).apply { addView(android.widget.TextView(this@MainActivity).apply { text = "Xato: " + android.util.Log.getStackTraceString(e); setPadding(32,32,32,32) }) }) } }
 
         initDatabase()
         createDummySongsIfEmpty()
@@ -359,9 +360,7 @@ class MainActivity : Activity() {
                     loadSongsFromDb()
                     updateSongList()
                     updateFavList()
-                    Toast.makeText("Baza yangilandi").let { 
-                        Toast.makeText(this@MainActivity, "Baza yangilandi", Toast.LENGTH_SHORT).show()
-                    }
+                    Toast.makeText(this@MainActivity, "Baza yangilandi", Toast.LENGTH_SHORT).show()
                 }
             }
             addView(clearDbBtn)
