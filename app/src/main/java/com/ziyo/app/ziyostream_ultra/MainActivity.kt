@@ -301,7 +301,55 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun showEfirSection() {
+        efirLayout.visibility = View.VISIBLE
+        singersLayout.visibility = View.GONE
+        memoryLayout.visibility = View.GONE
+    }
+
+    private fun showSingersSection() {
+        efirLayout.visibility = View.GONE
+        singersLayout.visibility = View.VISIBLE
+        memoryLayout.visibility = View.GONE
+    }
+
+    private fun showMemorySection() {
+        efirLayout.visibility = View.GONE
+        singersLayout.visibility = View.GONE
+        memoryLayout.visibility = View.VISIBLE
+    }
+
     private fun setupListeners() {
         btnClipToggle.setOnClickListener {
-            isClipMode = !isClip
-}}}
+            isClipMode = !isClipMode
+        }
+
+        btnNavEfir.setOnClickListener {
+            showEfirSection()
+        }
+
+        btnNavSingers.setOnClickListener {
+            showSingersSection()
+        }
+
+        btnNavMemory.setOnClickListener {
+            showMemorySection()
+        }
+
+        btnBack.setOnClickListener {
+            if (webView.canGoBack()) {
+                webView.goBack()
+            }
+        }
+
+        btnRefresh.setOnClickListener {
+            webView.reload()
+        }
+
+        btnForward.setOnClickListener {
+            if (webView.canGoForward()) {
+                webView.goForward()
+            }
+        }
+    }
+}
