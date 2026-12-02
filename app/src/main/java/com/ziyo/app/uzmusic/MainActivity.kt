@@ -64,7 +64,7 @@ class MainActivity : Activity() {
         val header = TextView(this).apply {
             text = "uzmusic"
             textSize = 22f
-            setTextColor(Color.WHITE
+            setTextColor(Color.WHITE)
             setTypeface(null, android.graphics.Typeface.BOLD)
             setPadding(30, 40, 30, 20)
         }
@@ -96,7 +96,7 @@ class MainActivity : Activity() {
 
         playerTitle = TextView(this).apply {
             text = "Tanlanmagan"
-            setTextColor(Color.WHITE
+            setTextColor(Color.WHITE)
             textSize = 14f
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
@@ -198,7 +198,7 @@ class MainActivity : Activity() {
             addView(listView)
 
             searchInput.addTextChangedListener(object : android.text.TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after) {}
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                     val songs = getSongsFromDb(s.toString())
                     val adapter = ArrayAdapter(context, android.R.layout.simple_list_item_1, songs.map { it["title"] })
@@ -280,4 +280,4 @@ class MainActivity : Activity() {
         super.onDestroy()
         mediaPlayer?.release()
     }
-}))
+}
