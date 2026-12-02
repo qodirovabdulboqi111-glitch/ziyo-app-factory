@@ -1,8 +1,6 @@
 package com.ziyo.app.ziyostream_ultra
 
 import android.app.Activity
-import android.app.AlertDialog
-import android.content.Context
 import android.content.Intent
 import android.database.Cursor
 import android.graphics.Color
@@ -72,9 +70,11 @@ class MainActivity : Activity() {
 
     private var mediaPlayer: MediaPlayer? = null
     private val offlineSongs = ArrayList<Pair<String, String>>()
+    private lateinit var efirLayout: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> android.os.Handler(android.os.Looper.getMainLooper()).post { setContentView(android.widget.ScrollView(this).apply { addView(android.widget.TextView(this@MainActivity).apply { text = "Xato: " + android.util.Log.getStackTraceString(e); setPadding(32,32,32,32) }) }) } }
         Thread.setDefaultUncaughtExceptionHandler { _, e -> android.os.Handler(android.os.Looper.getMainLooper()).post { setContentView(android.widget.ScrollView(this).apply { addView(android.widget.TextView(this@MainActivity).apply { text = "Xato: " + android.util.Log.getStackTraceString(e); setPadding(32,32,32,32) }) }) } }
 
         rootLayout = LinearLayout(this).apply {
@@ -180,8 +180,6 @@ class MainActivity : Activity() {
         efirLayout.addView(efirControlsLayout)
         contentLayout.addView(efirLayout)
     }
-
-    private lateinit var efirLayout: LinearLayout
 
     private fun setupSingersSection() {
         singersLayout = LinearLayout(this).apply {
@@ -305,127 +303,5 @@ class MainActivity : Activity() {
 
     private fun setupListeners() {
         btnClipToggle.setOnClickListener {
-            isClipMode = !isClipMode
-            if (isClipMode) {
-                btnClipToggle.text = "🎬 Klip"
-                webView.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
-            } else {
-                btnClipToggle.text = "🎧 Klipsiz"
-                webView.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1)
-            }
-            webView.requestLayout()
-        }
-
-        btnSourceToggle.setOnClickListener {
-            currentSourceIndex = (currentSourceIndex + 1) % sources.size
-            when (currentSourceIndex) {
-                0 -> btnSourceToggle.text = "▶️ YT"
-                1 -> btnSourceToggle.text = "☁️ SC"
-                2 -> btnSourceToggle.text = "📺 RT"
-            }
-            webView.loadUrl(sources[currentSourceIndex])
-        }
-
-        btnNext.setOnClickListener {
-            if (singerList.isNotEmpty()) {
-                currentSingerIndex = (currentSingerIndex + 1) % singerList.size
-                val singer = singerList[currentSingerIndex]
-                val queryUrl = "${sources[currentSourceIndex]}/search?q=${Uri.encode(singer)}"
-                webView.loadUrl(queryUrl)
-                showEfirSection()
-            }
-        }
-
-        btnTimer.setOnClickListener {
-            countDownTimer?.cancel()
-            countDownTimer = object : CountDownTimer(30 * 60 * 1000, 1000) {
-                override fun onTick(millisUntilFinished: Long) {
-                    val minutes = millisUntilFinished / 1000 / 60
-                    val seconds = (millisUntilFinished / 1000) % 60
-                    btnTimer.text = "⏰ $minutes:$seconds"
-                }
-
-                override fun onFinish() {
-                    btnTimer.text = "⏰ 30m Taymer"
-                    webView.loadUrl("about:blank")
-                    mediaPlayer?.stop()
-                }
-            }.start()
-        }
-
-        btnBack.setOnClickListener { if (webView.canGoBack()) webView.goBack() }
-        btnRefresh.setOnClickListener { webView.reload() }
-        btnForward.setOnClickListener { if (webView.canGoForward()) webView.goForward() }
-
-        btnNavEfir.setOnClickListener { showEfirSection() }
-        btnNavSingers.setOnClickListener { showSingersSection() }
-        btnNavMemory.setOnClickListener { showMemorySection() }
-
-        btnAddSinger.setOnClickListener {
-            val newSinger = etNewSinger.text.toString().trim()
-            if (newSinger.isNotEmpty()) {
-                singerList.add(newSinger)
-                etNewSinger.setText("")
-                updateSingersListView()
-            }
-        }
-
-        btnShufflePlay.setOnClickListener {
-            val selectedSingers = ArrayList<String>()
-            for (i in 0 until singersListView.count) {
-                if (singersListView.isItemChecked(i)) {
-                    selectedSingers.add(singerList[i])
-                }
-            }
-            if (selectedSingers.isNotEmpty()) {
-                val randomSinger = selectedSingers.random()
-                val queryUrl = "${sources[currentSourceIndex]}/search?q=${Uri.encode(randomSinger)}"
-                webView.loadUrl(queryUrl)
-                showEfirSection()
-            }
-        }
-    }
-
-    private fun showEfirSection() {
-        efirLayout.visibility = View.VISIBLE
-        singersLayout.visibility = View.GONE
-        memoryLayout.visibility = View.GONE
-        btnNavEfir.setBackgroundColor(Color.parseColor("#FF0000"))
-        btnNavSingers.setBackgroundColor(Color.parseColor("#2979FF"))
-        btnNavMemory.setBackgroundColor(Color.parseColor("#2979FF"))
-    }
-
-    private fun showSingersSection() {
-        efirLayout.visibility = View.GONE
-        singersLayout.visibility = View.VISIBLE
-        memoryLayout.visibility = View.GONE
-        btnNavEfir.setBackgroundColor(Color.parseColor("#2979FF"))
-        btnNavSingers.setBackgroundColor(Color.parseColor("#FF0000"))
-        btnNavMemory.setBackgroundColor(Color.parseColor("#2979FF"))
-    }
-
-    private fun showMemorySection() {
-        efirLayout.visibility = View.GONE
-        singersLayout.visibility = View.GONE
-        memoryLayout.visibility = View.VISIBLE
-        btnNavEfir.setBackgroundColor(Color.parseColor("#2979FF"))
-        btnNavSingers.setBackgroundColor(Color.parseColor("#2979FF"))
-        btnNavMemory.setBackgroundColor(Color.parseColor("#FF0000"))
-        loadOfflineMedia()
-    }
-
-    override fun onWindowVisibilityChanged(visibility: Int) {
-        super.onWindowVisibilityChanged(visibility)
-    }
-
-    override fun onPause() {
-        super.onPause()
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        countDownTimer?.cancel()
-        mediaPlayer?.release()
-        webView.destroy()
-    }
-}
+            isClipMode = !isClip
+}}}
