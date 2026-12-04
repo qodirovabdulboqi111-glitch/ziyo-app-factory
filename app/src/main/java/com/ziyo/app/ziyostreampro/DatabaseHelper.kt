@@ -18,25 +18,5 @@ class DatabaseHelper(context: Context) : SQLiteOpenHelper(context, "ziyostream.d
 
     fun addFavorite(item: VideoItem) {
         val db = writableDatabase
-        val v = ContentValues().apply {
-            put("videoId", item.videoId)
-            put("title", item.title)
-            put("artist", item.artist)
-            put("thumbnail", item.thumbnail)
-        }
-        db.insert("favorites", null, v)
-    }
-
-    fun isFavorite(videoId: String): Boolean {
-        val db = readableDatabase
-        val cursor = db.rawQuery("SELECT * FROM favorites WHERE videoId = ?", arrayOf(videoId))
-        val exists = cursor.count > 0
-        cursor.close()
-        return exists
-    }
-}
-```
-
----
-
-###
+        val v = ContentValues().apply
+}}

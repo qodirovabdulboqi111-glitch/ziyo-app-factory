@@ -15,7 +15,3 @@ data class ArtistItem(
     var isChecked: Boolean = false
 )
 ```
-
----
-
-###
