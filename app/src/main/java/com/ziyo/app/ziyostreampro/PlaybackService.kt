@@ -1,3 +1,4 @@
+```kotlin
 package com.ziyo.app.ziyostreampro
 
 import androidx.media3.exoplayer.ExoPlayer
@@ -14,9 +15,7 @@ class PlaybackService : MediaSessionService() {
         mediaSession = MediaSession.Builder(this, player).build()
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
-        return mediaSession
-    }
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = mediaSession
 
     override fun onDestroy() {
         mediaSession?.run {
@@ -27,3 +26,8 @@ class PlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 }
+```
+
+---
+
+###
