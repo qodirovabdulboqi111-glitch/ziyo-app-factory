@@ -6,32 +6,28 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
+import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 
 class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
-    lateinit var exoPlayer: ExoPlayer
-        private set
+    var exoPlayer: ExoPlayer? = null
 
     companion object {
         var instance: PlaybackService? = null
-            private set
-        private const val CHANNEL_ID = "ziyo_playback_channel"
-        private const val NOTIFICATION_ID = 101
     }
 
+    @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
         instance = this
         exoPlayer = ExoPlayer.Builder(this).build()
-        mediaSession = MediaSession.Builder(this, exoPlayer).build()
-
+        mediaSession = MediaSession.Builder(this, exoPlayer!!).build()
         createNotificationChannel()
-        val notification = createNotification()
-        startForeground(NOTIFICATION_ID, notification)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
@@ -41,31 +37,21 @@ class PlaybackService : MediaSessionService() {
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
-                CHANNEL_ID,
-                "ZiyoStream Pro Fon Rejimi",
+                "ziyo_channel",
+                "ZiyoStream Media Playback",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Uzluksiz musiqa ijro etish xizmati"
+                description = "Uzluksiz fon ijro xizmati"
             }
             val manager = getSystemService(NotificationManager::class.java)
             manager?.createNotificationChannel(channel)
         }
     }
 
-    private fun createNotification(): Notification {
-        val intent = Intent(this, MainActivity::class.java)
-        val pendingIntent = PendingIntent.getActivity(
-            this, 0, intent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-
-        return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("ZiyoStream Pro")
-            .setContentText("Musiqa fonda ijro etilmoqda...")
-            .setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentIntent(pendingIntent)
-            .setOngoing(true)
-            .build()
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        exoPlayer?.stop()
+        stopSelf()
     }
 
     override fun onDestroy() {

@@ -1,10 +1,10 @@
 package com.ziyo.app.ziyostreampro
 
-import android.util.Log
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
 object StreamEngine {
@@ -20,66 +20,97 @@ object StreamEngine {
         "https://vid.puffyan.us"
     )
 
-    fun fetchTop50(query: String): List<SongModel> {
-        for (server in servers) {
-            try {
-                val url = "$server/search?q=${java.net.URLEncoder.encode(query, "UTF-8")}&filter=music_songs"
-                val request = Request.Builder().url(url).build()
-                client.newCall(request).execute().use { response ->
-                    if (response.isSuccessful) {
-                        val body = response.body?.string() ?: return@use
-                        val json = JSONObject(body)
-                        val items = json.optJSONArray("items") ?: JSONArray()
-                        val list = mutableListOf<SongModel>()
-                        for (i in 0 until items.length()) {
-                            val item = items.optJSONObject(i) ?: continue
-                            val urlId = item.optString("url", "")
-                            val videoId = if (urlId.contains("watch?v=")) urlId.substringAfter("watch?v=") else urlId.substringAfterLast("/")
-                            val title = item.optString("title", "Noma'lum trek")
-                            val artist = item.optString("uploaderName", "ZiyoStream Artist")
-                            val durationSec = item.optLong("duration", 180)
-                            val durationStr = String.format("%02d:%02d", durationSec / 60, durationSec % 60)
-                            val thumbnail = item.optString("thumbnail", "")
+    private var activeServerIndex = 0
 
-                            if (videoId.isNotEmpty()) {
-                                list.add(SongModel(videoId, title, artist, durationStr, thumbnail))
-                            }
-                            if (list.size >= 50) break
-                        }
-                        if (list.isNotEmpty()) return list
-                    }
+    private fun executeRequest(endpoint: String): String? {
+        for (i in servers.indices) {
+            val server = servers[(activeServerIndex + i) % servers.size]
+            val url = "$server$endpoint"
+            try {
+                val request = Request.Builder().url(url).build()
+                val response = client.newCall(request).execute()
+                if (response.isSuccessful) {
+                    activeServerIndex = (activeServerIndex + i) % servers.size
+                    return response.body?.string()
                 }
             } catch (e: Exception) {
-                Log.e("StreamEngine", "Server xatosi: $server -> ${e.localizedMessage}")
-            }
-        }
-        return emptyList()
-    }
-
-    fun getAudioStreamUrl(videoId: String): String? {
-        for (server in servers) {
-            try {
-                val url = "$server/streams/$videoId"
-                val request = Request.Builder().url(url).build()
-                client.newCall(request).execute().use { response ->
-                    if (response.isSuccessful) {
-                        val body = response.body?.string() ?: return@use
-                        val json = JSONObject(body)
-                        val audioStreams = json.optJSONArray("audioStreams")
-                        if (audioStreams != null && audioStreams.length() > 0) {
-                            // Eng yaxshi audio sifatini tanlash
-                            for (i in 0 until audioStreams.length()) {
-                                val stream = audioStreams.getJSONObject(i)
-                                val streamUrl = stream.optString("url", "")
-                                if (streamUrl.isNotEmpty()) return streamUrl
-                            }
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                Log.e("StreamEngine", "Stream xatosi: $server -> ${e.localizedMessage}")
+                // Keyingi serverga o'tish
             }
         }
         return null
+    }
+
+    fun searchVideos(query: String): List<Map<String, String>> {
+        val results = mutableListOf<Map<String, String>>()
+        try {
+            val encoded = URLEncoder.encode(query, "UTF-8")
+            val responseStr = executeRequest("/search?q=$encoded&filter=videos") ?: return results
+            val json = JSONObject(responseStr)
+            val items = json.optJSONArray("items") ?: JSONArray()
+            for (i in 0 until items.length()) {
+                val item = items.getJSONObject(i)
+                val videoId = item.optString("url", "").replace("/watch?v=", "")
+                if (videoId.isNotEmpty()) {
+                    results.add(
+                        mapOf(
+                            "video_id" to videoId,
+                            "title" to item.optString("title", "Noma'lum"),
+                            "artist" to item.optString("uploaderName", "ZiyoStream"),
+                            "duration" to formatDuration(item.optLong("duration", 0)),
+                            "thumbnail_url" to item.optString("thumbnail", "")
+                        )
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return results
+    }
+
+    fun getTopTracks(country: String): List<Map<String, String>> {
+        val query = when (country) {
+            "UZ" -> "Uzbekistan top hits 2024"
+            "TR" -> "Turkish pop hits"
+            "RU" -> "Russian pop music 2024"
+            else -> "Global top music hits"
+        }
+        return searchVideos(query)
+    }
+
+    fun getStreamUrl(videoId: String): String? {
+        try {
+            val responseStr = executeRequest("/streams/$videoId") ?: return null
+            val json = JSONObject(responseStr)
+            val audioStreams = json.optJSONArray("audioStreams")
+            if (audioStreams != null && audioStreams.length() > 0) {
+                // Eng yaxshi audio sifatini tanlash
+                var bestUrl: String? = null
+                var maxBitrate = 0
+                for (i in 0 until audioStreams.length()) {
+                    val stream = audioStreams.getJSONObject(i)
+                    val bitrate = stream.optInt("bitrate", 0)
+                    if (bitrate >= maxBitrate) {
+                        maxBitrate = bitrate
+                        bestUrl = stream.optString("url")
+                    }
+                }
+                if (!bestUrl.isNullOrEmpty()) return bestUrl
+            }
+
+            val videoStreams = json.optJSONArray("videoStreams")
+            if (videoStreams != null && videoStreams.length() > 0) {
+                return videoStreams.getJSONObject(0).optString("url")
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return null
+    }
+
+    private fun formatDuration(seconds: Long): String {
+        val m = seconds / 60
+        val s = seconds % 60
+        return String.format("%d:%02d", m, s)
     }
 }

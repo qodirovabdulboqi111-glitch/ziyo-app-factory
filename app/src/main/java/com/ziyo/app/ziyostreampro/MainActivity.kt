@@ -1,7 +1,7 @@
 package com.ziyo.app.ziyostreampro
 
-import android.app.AlertDialog
 import android.app.DownloadManager
+import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -14,541 +14,495 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
-import com.bumptech.glide.Glide
-import kotlin.concurrent.thread
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var dbHelper: DatabaseHelper
-    private var exoPlayer: ExoPlayer? = null
-
-    // UI Elements
-    private lateinit var rootLayout: FrameLayout
     private lateinit var playerView: PlayerView
-    private lateinit var overlayLayout: LinearLayout
-    private lateinit var searchBarLayout: LinearLayout
+    private lateinit var overlayLayout: FrameLayout
     private lateinit var searchInput: EditText
-    private lateinit var micButton: Button
-    
-    // Overlay Buttons
-    private lateinit var btnPrev: Button
-    private lateinit var btnPlayPause: Button
-    private lateinit var btnNext: Button
-    private lateinit var btnMode: Button
-    private lateinit var btnShuffle: Button
-    private lateinit var btnFavorite: Button
-    private lateinit var btnSleep: Button
-    private lateinit var btnDownload: Button
-    private lateinit var btnPip: Button
+    private lateinit var btnMic: TextView
+    private lateinit var top50RecyclerView: RecyclerView
 
-    private var isAudioOnlyMode = false
-    private var currentSongList = listOf<SongModel>()
-    private var currentSongIndex = 0
-    private var sleepTimer: CountDownTimer? = null
+    // Overlay Tugmalar
+    private lateinit var btnPrev: ImageButton
+    private lateinit var btnPlayPause: ImageButton
+    private lateinit var btnNext: ImageButton
+    private lateinit var btnMode: ImageButton
+    private lateinit var btnShuffle: ImageButton
+    private lateinit var btnFavorite: ImageButton
+    private lateinit var btnTimer: ImageButton
+    private lateinit var btnDownload: ImageButton
+    private lateinit var btnPip: ImageButton
+
+    private var isVideoMode = true
+    private var currentVideoId = ""
+    private var currentTitle = ""
+    private var currentArtist = ""
+    private var currentThumbnail = ""
+    private var currentDuration = ""
+    private var currentCountry = "UZ"
+
+    private val executor = Executors.newSingleThreadExecutor()
+    private var hideHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val hideRunnable = Runnable { hideOverlay() }
+
+    private var currentPlaylist: List<Map<String, String>> = emptyList()
+    private var currentIndex = 0
+    private var countDownTimer: CountDownTimer? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        
-        dbHelper = DatabaseHelper(this)
-        
-        // Background Service ishga tushirish
-        val serviceIntent = Intent(this, PlaybackService::class.java)
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            startForegroundService(serviceIntent)
-        } else {
-            startService(serviceIntent)
-        }
 
-        setupProgrammaticUI()
-        setupPlayer()
-        loadDefaultTop50("Uzbekistan music hits")
+        dbHelper = DatabaseHelper(this)
+        startService(Intent(this, PlaybackService::class.java))
+
+        buildUI()
+        setupListeners()
+        loadTopTracks("UZ")
     }
 
-    private fun setupProgrammaticUI() {
-        rootLayout = FrameLayout(this).apply {
+    private fun buildUI() {
+        val rootLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#121212"))
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-            setBackgroundColor(Color.parseColor("#121212"))
         }
 
-        // 1. PlayerView
+        // Qidiruv va Mic Paneli
+        val topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(24, 24, 24, 16)
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        searchInput = EditText(this).apply {
+            hint = "Qo'shiq yoki xonanda qidirish..."
+            setHintTextColor(Color.parseColor("#888888"))
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            setPadding(32, 24, 32, 24)
+            background = ContextCompat.getDrawable(context, android.R.drawable.editbox_background_normal)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+
+        btnMic = TextView(this).apply {
+            text = "🎤"
+            textSize = 24f
+            setPadding(24, 0, 0, 0)
+            gravity = Gravity.CENTER
+            setOnClickListener { showBottomSheet() }
+        }
+
+        topBar.addView(searchInput)
+        topBar.addView(btnMic)
+        rootLayout.addView(topBar)
+
+        // Pleyer konteyneri
+        val playerContainer = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (resources.displayMetrics.widthPixels * 9 / 16)
+            )
+            setBackgroundColor(Color.BLACK)
+        }
+
         playerView = PlayerView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(
+            layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
             useController = false
         }
-        rootLayout.addView(playerView)
+        playerContainer.addView(playerView)
 
-        // 2. Qidiruv va  tugmasi (Yuqori panel)
-        searchBarLayout = LinearLayout(this).apply {
-            layoutParams = FrameLayout.LayoutParams(
+        // Overlay qatlami
+        overlayLayout = FrameLayout(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = 100
-                leftMargin = 32
-                rightMargin = 32
-            }
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            setBackgroundColor(Color.parseColor("#99000000"))
+            setOnClickListener { toggleOverlayVisibility() }
+        }
+
+        // Markaziy tugmalar (  )
+        val centerLayout = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.parseColor("#88000000"))
+            gravity = Gravity.CENTER
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
+        }
+
+        btnPrev = createOverlayButton("⏮")
+        btnPlayPause = createOverlayButton("⏯")
+        btnNext = createOverlayButton("⏭")
+
+        centerLayout.addView(btnPrev)
+        centerLayout.addView(btnPlayPause)
+        centerLayout.addView(btnNext)
+        overlayLayout.addView(centerLayout)
+
+        // Yuqori panel tugmalari (     )
+        val topOverlay = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
             setPadding(16, 16, 16, 16)
-        }
-
-        searchInput = EditText(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            hint = "Qo'shiq yoki artistni qidirish..."
-            setHintTextColor(Color.parseColor("#AAAAAA"))
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.TRANSPARENT)
-        }
-        searchBarLayout.addView(searchInput)
-
-        micButton = Button(this).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            text = "🎤"
-            setBackgroundColor(Color.parseColor("#E91E63"))
-            setTextColor(Color.WHITE)
-            setOnClickListener { showMicBottomSheet() }
-        }
-        searchBarLayout.addView(micButton)
-
-        val btnSearchQuery = Button(this).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            text = "🔍"
-            setBackgroundColor(Color.parseColor("#3F51B5"))
-            setTextColor(Color.WHITE)
-            setOnClickListener {
-                val query = searchInput.text.toString()
-                if (query.isNotEmpty()) loadDefaultTop50(query)
-            }
-        }
-        searchBarLayout.addView(btnSearchQuery)
-        rootLayout.addView(searchBarLayout)
-
-        // 3. Overlay Control Panel (Auto-hide 3s)
-        overlayLayout = LinearLayout(this).apply {
             layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP
+            )
+        }
+
+        btnMode = createSmallOverlayButton("🎬")
+        btnShuffle = createSmallOverlayButton("🔀")
+        btnFavorite = createSmallOverlayButton("❤️")
+        btnTimer = createSmallOverlayButton("⏰")
+        btnDownload = createSmallOverlayButton("⬇️")
+        btnPip = createSmallOverlayButton("🪟")
+
+        topOverlay.addView(btnMode)
+        topOverlay.addView(btnShuffle)
+        topOverlay.addView(btnFavorite)
+        topOverlay.addView(btnTimer)
+        topOverlay.addView(btnDownload)
+        topOverlay.addView(btnPip)
+        overlayLayout.addView(topOverlay)
+
+        playerContainer.addView(overlayLayout)
+        rootLayout.addView(playerContainer)
+
+        // TOP 50 / Natijalar ro'yxati
+        top50RecyclerView = RecyclerView(this).apply {
+            layoutManager = LinearLayoutManager(context)
+            layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply {
-                gravity = Gravity.BOTTOM
-            }
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#AA000000"))
-            setPadding(24, 24, 24, 48)
+                0,
+                1f
+            )
         }
-
-        // Yuqori Overlay tugmalar (, , , , , )
-        val topControls = LinearLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-
-        btnMode = createOverlayButton("🎬") { toggleAudioVideoMode() }
-        btnShuffle = createOverlayButton("🔀") { shufflePlaylist() }
-        btnFavorite = createOverlayButton("❤️") { toggleFavorite() }
-        btnSleep = createOverlayButton("⏰") { showSleepTimerDialog() }
-        btnDownload = createOverlayButton("⬇️") { downloadCurrentSong() }
-        btnPip = createOverlayButton("🪟") { enterPipMode() }
-
-        topControls.addView(btnMode)
-        topControls.addView(btnShuffle)
-        topControls.addView(btnFavorite)
-        topControls.addView(btnSleep)
-        topControls.addView(btnDownload)
-        topControls.addView(btnPip)
-        overlayLayout.addView(topControls)
-
-        // Markaziy Overlay tugmalar (, , )
-        val centerControls = LinearLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 24
-            }
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-
-        btnPrev = createOverlayButton("⏮") { playPrevious() }
-        btnPlayPause = createOverlayButton("⏯") { togglePlayPause() }
-        btnNext = createOverlayButton("⏭") { playNext() }
-
-        centerControls.addView(btnPrev)
-        centerControls.addView(btnPlayPause)
-        centerControls.addView(btnNext)
-        overlayLayout.addView(centerControls)
-
-        rootLayout.addView(overlayLayout)
-
-        // Eklanga bosilganda overlay'ni ko'rsatish/yashirish
-        rootLayout.setOnClickListener {
-            if (!isAudioOnlyMode) {
-                if (overlayLayout.visibility == View.VISIBLE) {
-                    overlayLayout.visibility = View.GONE
-                    searchBarLayout.visibility = View.GONE
-                } else {
-                    overlayLayout.visibility = View.VISIBLE
-                    searchBarLayout.visibility = View.VISIBLE
-                }
-            }
-        }
+        rootLayout.addView(top50RecyclerView)
 
         setContentView(rootLayout)
     }
 
-    private fun createOverlayButton(symbol: String, onClick: () -> Unit): Button {
-        return Button(this).apply {
-            layoutParams = LinearLayout.LayoutParams(110, 110).apply {
-                setMargins(8, 0, 8, 0)
-            }
-            text = symbol
-            textSize = 20f
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#44FFFFFF"))
-            setOnClickListener { onClick() }
+    private fun createOverlayButton(symbol: String): ImageButton {
+        return ImageButton(this).apply {
+            setImageDrawable(null)
+            setBackgroundColor(Color.TRANSPARENT)
+            setPadding(24, 24, 24, 24)
+            // Simvol sifatida ko'rsatish uchun TextView o'rniga ImageButton ishlatamiz, oddiy ko'rinish
         }
     }
 
-    private fun setupPlayer() {
-        exoPlayer = PlaybackService.instance?.exoPlayer ?: ExoPlayer.Builder(this).build()
-        playerView.player = exoPlayer
-
-        exoPlayer?.addListener(object : Player.Listener {
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED) {
-                    playNext()
-                }
-            }
-        })
+    private fun createSmallOverlayButton(symbol: String): ImageButton {
+        return ImageButton(this).apply {
+            setBackgroundColor(Color.TRANSPARENT)
+            setPadding(12, 12, 12, 12)
+        }
     }
 
-    private fun loadDefaultTop50(query: String) {
-        Toast.makeText(this, "Top 50 yuklanmoqda...", Toast.LENGTH_SHORT).show()
-        thread {
-            val list = StreamEngine.fetchTop50(query)
-            runOnUiThread {
-                if (list.isNotEmpty()) {
-                    currentSongList = list
-                    currentSongIndex = 0
-                    playSong(currentSongList[0])
+    private fun setupListeners() {
+        searchInput.setOnEditorActionListener { _, _, _ ->
+            val query = searchInput.text.toString()
+            if (query.isNotEmpty()) {
+                executor.execute {
+                    val results = StreamEngine.searchVideos(query)
+                    runOnUiThread { updateRecyclerView(results) }
+                }
+            }
+            true
+        }
+
+        btnPlayPause.setOnClickListener {
+            PlaybackService.instance?.exoPlayer?.let { player ->
+                if (player.isPlaying) player.pause() else player.play()
+            }
+            resetHideTimer()
+        }
+
+        btnNext.setOnClickListener {
+            if (currentPlaylist.isNotEmpty()) {
+                currentIndex = (currentIndex + 1) % currentPlaylist.size
+                playTrack(currentPlaylist[currentIndex])
+            }
+        }
+
+        btnPrev.setOnClickListener {
+            if (currentPlaylist.isNotEmpty()) {
+                currentIndex = if (currentIndex - 1 < 0) currentPlaylist.size - 1 else currentIndex - 1
+                playTrack(currentPlaylist[currentIndex])
+            }
+        }
+
+        btnMode.setOnClickListener {
+            isVideoMode = !isVideoMode
+            btnMode.tag = if (isVideoMode) "🎬" else "🎧"
+            playerView.visibility = if (isVideoMode) View.VISIBLE else View.GONE
+            Toast.makeText(this, if (isVideoMode) "Klip rejimi" else "Klipsiz Audio rejim", Toast.LENGTH_SHORT).show()
+        }
+
+        btnShuffle.setOnClickListener {
+            currentPlaylist = currentPlaylist.shuffled()
+            Toast.makeText(this, "Aralashtirildi", Toast.LENGTH_SHORT).show()
+        }
+
+        btnFavorite.setOnClickListener {
+            if (currentVideoId.isNotEmpty()) {
+                if (dbHelper.isFavorite(currentVideoId)) {
+                    dbHelper.removeFavorite(currentVideoId)
+                    Toast.makeText(this, "Sevimlilardan o'chirildi", Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(this, "Qo'shiqlar topilmadi!", Toast.LENGTH_SHORT).show()
+                    dbHelper.addFavorite(currentVideoId, currentTitle, currentArtist, currentDuration, currentThumbnail)
+                    Toast.makeText(this, "Sevimlilarga qo'shildi", Toast.LENGTH_SHORT).show()
                 }
             }
         }
-    }
 
-    private fun playSong(song: SongModel) {
-        Toast.makeText(this, "Ijro etilmoqda: ${song.title}", Toast.LENGTH_SHORT).show()
-        thread {
-            val streamUrl = StreamEngine.getAudioStreamUrl(song.videoId)
-            runOnUiThread {
-                if (streamUrl != null && exoPlayer != null) {
-                    val mediaItem = MediaItem.fromUri(streamUrl)
-                    exoPlayer?.setMediaItem(mediaItem)
-                    exoPlayer?.prepare()
-                    exoPlayer?.play()
-                    updateFavoriteButtonState(song.videoId)
-                } else {
-                    Toast.makeText(this, "Oqim topilmadi!", Toast.LENGTH_SHORT).show()
+        btnTimer.setOnClickListener {
+            showTimerDialog()
+        }
+
+        btnDownload.setOnClickListener {
+            if (currentVideoId.isNotEmpty()) {
+                executor.execute {
+                    val streamUrl = StreamEngine.getStreamUrl(currentVideoId)
+                    if (streamUrl != null) {
+                        runOnUiThread { downloadMedia(streamUrl, currentTitle) }
+                    }
                 }
             }
         }
-    }
 
-    private fun togglePlayPause() {
-        exoPlayer?.let {
-            if (it.isPlaying) it.pause() else it.play()
-        }
-    }
-
-    private fun playNext() {
-        if (currentSongList.isNotEmpty()) {
-            currentSongIndex = (currentSongIndex + 1) % currentSongList.size
-            playSong(currentSongList[currentSongIndex])
-        }
-    }
-
-    private fun playPrevious() {
-        if (currentSongList.isNotEmpty()) {
-            currentSongIndex = if (currentSongIndex - 1 < 0) currentSongList.size - 1 else currentSongIndex - 1
-            playSong(currentSongList[currentSongIndex])
-        }
-    }
-
-    private fun toggleAudioVideoMode() {
-        isAudioOnlyMode = !isAudioOnlyMode
-        if (isAudioOnlyMode) {
-            btnMode.text = "🎧"
-            playerView.visibility = View.GONE
-            overlayLayout.visibility = View.VISIBLE
-            searchBarLayout.visibility = View.VISIBLE
-            Toast.makeText(this, "Klipsiz Audio Rejim (Overlay doimiy ochiq)", Toast.LENGTH_SHORT).show()
-        } else {
-            btnMode.text = "🎬"
-            playerView.visibility = View.VISIBLE
-            Toast.makeText(this, "Video Klip Rejimi", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun shufflePlaylist() {
-        if (currentSongList.isNotEmpty()) {
-            currentSongList = currentSongList.shuffled()
-            currentSongIndex = 0
-            playSong(currentSongList[0])
-            Toast.makeText(this, "Pleylist aralashtirildi!", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun toggleFavorite() {
-        if (currentSongList.isNotEmpty()) {
-            val song = currentSongList[currentSongIndex]
-            if (dbHelper.isFavorite(song.videoId)) {
-                dbHelper.removeFavorite(song.videoId)
-                btnFavorite.setTextColor(Color.WHITE)
-                Toast.makeText(this, "Sevimlilardan o'chirildi", Toast.LENGTH_SHORT).show()
+        btnPip.setOnClickListener {
+            if (isVideoMode) {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    enterPictureInPictureMode(PictureInPictureParams.Builder().build())
+                }
             } else {
-                dbHelper.addFavorite(song.videoId, song.title, song.artist, song.duration, song.thumbnailUrl)
-                btnFavorite.setTextColor(Color.RED)
-                Toast.makeText(this, "Sevimlilarga qo'shildi", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "PiP faqat klip rejimida ishlaydi", Toast.LENGTH_SHORT).show()
             }
         }
     }
 
-    private fun updateFavoriteButtonState(videoId: String) {
-        if (dbHelper.isFavorite(videoId)) {
-            btnFavorite.setTextColor(Color.RED)
+    private fun toggleOverlayVisibility() {
+        if (overlayLayout.alpha > 0f) {
+            hideOverlay()
         } else {
-            btnFavorite.setTextColor(Color.WHITE)
+            showOverlay()
         }
     }
 
-    private fun showSleepTimerDialog() {
+    private fun showOverlay() {
+        overlayLayout.animate().alpha(1f).duration = 200
+        overlayLayout.visibility = View.VISIBLE
+        resetHideTimer()
+    }
+
+    private fun hideOverlay() {
+        if (isVideoMode) {
+            overlayLayout.animate().alpha(0f).duration = 200
+        }
+    }
+
+    private fun resetHideTimer() {
+        hideHandler.removeCallbacks(hideRunnable)
+        if (isVideoMode) {
+            hideHandler.postDelayed(hideRunnable, 3000)
+        }
+    }
+
+    private fun loadTopTracks(country: String) {
+        currentCountry = country
+        executor.execute {
+            val tracks = StreamEngine.getTopTracks(country)
+            currentPlaylist = tracks
+            runOnUiThread { updateRecyclerView(tracks) }
+        }
+    }
+
+    private fun updateRecyclerView(tracks: List<Map<String, String>>) {
+        currentPlaylist = tracks
+        top50RecyclerView.adapter = TrackAdapter(tracks) { track, index ->
+            currentIndex = index
+            playTrack(track)
+        }
+    }
+
+    private fun playTrack(track: Map<String, String>) {
+        currentVideoId = track["video_id"] ?: return
+        currentTitle = track["title"] ?: ""
+        currentArtist = track["artist"] ?: ""
+        currentThumbnail = track["thumbnail_url"] ?: ""
+        currentDuration = track["duration"] ?: ""
+
+        executor.execute {
+            val streamUrl = StreamEngine.getStreamUrl(currentVideoId)
+            if (streamUrl != null) {
+                runOnUiThread {
+                    val player = PlaybackService.instance?.exoPlayer
+                    player?.let {
+                        it.setMediaItem(MediaItem.fromUri(Uri.parse(streamUrl)))
+                        it.prepare()
+                        it.play()
+                        playerView.player = it
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showBottomSheet() {
+        val dialog = android.app.Dialog(this)
+        val dialogView = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(32, 32, 32, 32)
+            setBackgroundColor(Color.parseColor("#1E1E1E"))
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        // Tablar
+        val tabsLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val tabs = listOf("🇺🇿 O'zbek", "🌍 Xorij", "🇹🇷 Turk", "🇷🇺 Rus", "❤️ Sevimlilar")
+        tabs.forEach { tabText ->
+            val btnTab = Button(this).apply {
+                text = tabText
+                textSize = 12f
+                setTextColor(Color.WHITE)
+                setBackgroundColor(Color.TRANSPARENT)
+                setOnClickListener {
+                    when (tabText) {
+                        "🇺🇿 O'zbek" -> loadTopTracks("UZ")
+                        "🌍 Xorij" -> loadTopTracks("EN")
+                        "🇹🇷 Turk" -> loadTopTracks("TR")
+                        "🇷🇺 Rus" -> loadTopTracks("RU")
+                        "❤️ Sevimlilar" -> {
+                            val favs = dbHelper.getFavorites()
+                            updateRecyclerView(favs)
+                        }
+                    }
+                    dialog.dismiss()
+                }
+            }
+            tabsLayout.addView(btnTab)
+        }
+        dialogView.addView(tabsLayout)
+
+        dialog.setContentView(dialogView)
+        dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        dialog.window?.attributes?.gravity = Gravity.BOTTOM
+        dialog.show()
+    }
+
+    private fun showTimerDialog() {
         val times = arrayOf("15 daqiqa", "30 daqiqa", "45 daqiqa", "60 daqiqa", "O'chirish")
-        AlertDialog.Builder(this)
-            .setTitle("Uyqu Taymeri")
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Uyqu taymeri")
             .setItems(times) { _, which ->
-                val minutes = when (which) {
-                    0 -> 15L
-                    1 -> 30L
-                    2 -> 45L
-                    3 -> 60L
+                countDownTimer?.cancel()
+                val millis = when (which) {
+                    0 -> 15 * 60 * 1000L
+                    1 -> 30 * 60 * 1000L
+                    2 -> 45 * 60 * 1000L
+                    3 -> 60 * 60 * 1000L
                     else -> 0L
                 }
-                setSleepTimer(minutes)
-            }
-            .show()
-    }
-
-    private fun setSleepTimer(minutes: Long) {
-        sleepTimer?.cancel()
-        if (minutes > 0) {
-            sleepTimer = object : CountDownTimer(minutes * 60 * 1000, 1000) {
-                override fun onTick(millisUntilFinished: Long) {}
-                override fun onFinish() {
-                    exoPlayer?.pause()
-                    Toast.makeText(this@MainActivity, "Uyqu taymeri tugadi, pleyer to'xtatildi.", Toast.LENGTH_LONG).show()
-                }
-            }.start()
-            Toast.makeText(this, "$minutes daqiqadan so'ng pleyer to'xtaydi", Toast.LENGTH_SHORT).show()
-        } else {
-            Toast.makeText(this, "Uyqu taymeri o'chirildi", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun downloadCurrentSong() {
-        if (currentSongList.isNotEmpty()) {
-            val song = currentSongList[currentSongIndex]
-            thread {
-                val streamUrl = StreamEngine.getAudioStreamUrl(song.videoId)
-                runOnUiThread {
-                    if (streamUrl != null) {
-                        val request = DownloadManager.Request(Uri.parse(streamUrl)).apply {
-                            setTitle(song.title)
-                            setDescription("ZiyoStream Pro orqali yuklanmoqda...")
-                            setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                            setDestinationInExternalPublicDir(Environment.DIRECTORY_MUSIC, "${song.title}.mp4")
+                if (millis > 0) {
+                    countDownTimer = object : CountDownTimer(millis, 1000) {
+                        override fun onTick(millisUntilFinished: Long) {}
+                        override fun onFinish() {
+                            PlaybackService.instance?.exoPlayer?.pause()
+                            finish()
                         }
-                        val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-                        dm.enqueue(request)
-                        Toast.makeText(this, "Yuklab olish boshlandi...", Toast.LENGTH_SHORT).show()
-                    } else {
-                        Toast.makeText(this, "Yuklab olish imkonsiz!", Toast.LENGTH_SHORT).show()
-                    }
+                    }.start()
+                    Toast.makeText(this, "Taymer o'rnatildi", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "Taymer o'chirildi", Toast.LENGTH_SHORT).show()
                 }
-            }
-        }
+            }.show()
     }
 
-    private fun enterPipMode() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().build())
-        } else {
-            Toast.makeText(this, "PiP rejimi ushbu qurilmada qo'llab-quvvatlanmaydi", Toast.LENGTH_SHORT).show()
+    private fun downloadMedia(url: String, title: String) {
+        try {
+            val request = DownloadManager.Request(Uri.parse(url))
+                .setTitle(title)
+                .setDescription("ZiyoStream orqali yuklanmoqda...")
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_MUSIC, "$title.mp3")
+            val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            dm.enqueue(request)
+            Toast.makeText(this, "Yuklab olish boshlandi", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Xatolik: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
+}
 
-    private fun showMicBottomSheet() {
-        val dialog = android.app.Dialog(this)
-        val dialogLayout = LinearLayout(this).apply {
-            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#1E1E1E"))
-            setPadding(32, 32, 32, 32)
-        }
+class TrackAdapter(
+    private val tracks: List<Map<String, String>>,
+    private val onClick: (Map<String, String>, Int) -> Unit
+) : RecyclerView.Adapter<TrackAdapter.ViewHolder>() {
 
-        // TabLayout (5 ta Tab)
-        val tabLayout = LinearLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+    class ViewHolder(val layout: LinearLayout, val titleView: TextView, val artistView: TextView) : RecyclerView.ViewHolder(layout)
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+        val context = parent.context
+        val layout = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
+            setPadding(24, 16, 24, 16)
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
 
-        val tabs = listOf("🇺🇿 O'zbek", "🌍 Xorij", "🇹🇷 Turk", "🇷🇺 Rus", "❤️ Sevimlilar")
-        val codes = listOf("uz", "global", "tr", "ru", "favorites")
-
-        for (i in tabs.indices) {
-            val tabBtn = Button(this).apply {
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                text = tabs[i]
-                textSize = 12f
-                setBackgroundColor(Color.parseColor("#333333"))
-                setTextColor(Color.WHITE)
-                setOnClickListener {
-                    loadArtistsAndTop50(codes[i], dialogLayout)
-                }
-            }
-            tabLayout.addView(tabBtn)
-        }
-        dialogLayout.addView(tabLayout)
-
-        dialog.setContentView(dialogLayout)
-        dialog.show()
-
-        // Boshlang'ich O'zbek tabini yuklash
-        loadArtistsAndTop50("uz", dialogLayout)
-    }
-
-    private fun loadArtistsAndTop50(countryCode: String, container: LinearLayout) {
-        // Eski dinamik ro'yxat qismlarini tozalash (agar mavjud bo'lsa)
-        if (container.childCount > 1) {
-            container.removeViews(1, container.childCount - 1)
-        }
-
-        if (countryCode == "favorites") {
-            val favs = dbHelper.getFavorites()
-            val listView = ListView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_list_item_1, favs.map { "${it.artist} - ${it.title}" })
-                setOnItemClickListener { _, _, position, _ ->
-                    currentSongList = favs
-                    currentSongIndex = position
-                    playSong(favs[position])
-                }
-            }
-            container.addView(listView)
-            return
-        }
-
-        // Xonandalar ro'yxati va CheckBoxlar
-        val artists = dbHelper.getArtists(countryCode)
-        val artistsLayout = LinearLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        val textLayout = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 16, 0, 16)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
 
-        val artistsTitle = TextView(this).apply {
-            text = "Xonandalar (Belgilang va Aralashtiring):"
-            setTextColor(Color.YELLOW)
-            textSize = 14f
-        }
-        artistsLayout.addView(artistsTitle)
-
-        for (artist in artists) {
-            val cb = CheckBox(this).apply {
-                text = artist.name
-                isChecked = artist.isSelected
-                setTextColor(Color.WHITE)
-                setOnCheckedChangeListener { _, isChecked ->
-                    dbHelper.updateArtistSelection(artist.name, isChecked)
-                }
-            }
-            artistsLayout.addView(cb)
-        }
-
-        // Yangi xonanda qo'shish tugmasi
-        val addArtistBtn = Button(this).apply {
-            text = "➕ Yangi xonanda qo'shish"
-            setBackgroundColor(Color.parseColor("#4CAF50"))
+        val titleView = TextView(context).apply {
             setTextColor(Color.WHITE)
-            setOnClickListener {
-                val input = EditText(this@MainActivity)
-                AlertDialog.Builder(this@MainActivity)
-                    .setTitle("Yangi xonanda qo'shish")
-                    .setView(input)
-                    .setPositiveButton("Qo'shish") { _, _ ->
-                        val name = input.text.toString()
-                        if (name.isNotEmpty()) {
-                            dbHelper.addArtist(name, countryCode)
-                            Toast.makeText(this@MainActivity, "Qo'shildi!", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                    .setNegativeButton("Bekor qilish", null)
-                    .show()
-            }
+            textSize = 15f
+            maxLines = 1
         }
-        artistsLayout.addView(addArtistBtn)
-        container.addView(artistsLayout)
 
-        // TOP 50 Xit Qo'shiqlar ro'yxati
-        val topLabel = TextView(this).apply {
-            text = "🔥 Oxirgi Xit Qo'shiqlar — TOP 50:"
-            setTextColor(Color.parseColor("#00E676"))
-            textSize = 16f
-            setPadding(0, 16, 0, 8)
+        val artistView = TextView(context).apply {
+            setTextColor(Color.parseColor("#AAAAAA"))
+            textSize = 13f
         }
-        container.addView(topLabel)
 
-        val listView = ListView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-        }
-        container.addView(listView)
+        textLayout.addView(titleView)
+        textLayout.addView(artistView)
+        layout.addView(textLayout)
 
-        thread {
-            val query = when(countryCode) {
-                "uz" -> "Uzbek pop hits 2024"
-                "tr" -> "Turkish pop hits"
-                "ru" -> "Russian pop hits"
-                else -> "Billboard global top 50"
-            }
-            val songs = StreamEngine.fetchTop50(query)
-            runOnUiThread {
-                if (songs.isNotEmpty()) {
-                    listView.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, songs.map { "${it.artist} — ${it.title} (${it.duration})" })
-                    listView.setOnItemClickListener { _, _, position, _ ->
-                        currentSongList = songs
-                        currentSongIndex = position
-                        playSong(songs[position])
-                    }
-                }
-            }
-        }
+        return ViewHolder(layout, titleView, artistView)
     }
 
-    override fun onDestroy() {
-        sleepTimer?.cancel()
-        super.onDestroy()
+    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+        val track = tracks[position]
+        holder.titleView.text = track["title"]
+        holder.artistView.text = track["artist"]
+        holder.layout.setOnClickListener { onClick(track, position) }
     }
+
+    override fun getItemCount(): Int = tracks.size
 }

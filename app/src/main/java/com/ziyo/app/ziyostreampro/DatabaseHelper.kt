@@ -18,11 +18,13 @@ class DatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME
         const val COL_ARTIST = "artist"
         const val COL_DURATION = "duration"
         const val COL_THUMBNAIL = "thumbnail_url"
+        const val COL_TIMESTAMP = "timestamp"
 
         const val TABLE_ARTISTS = "custom_artists"
+        const val COL_ARTIST_ID = "id"
         const val COL_ARTIST_NAME = "name"
-        const val COL_COUNTRY = "country_code"
-        const val COL_IS_SELECTED = "is_selected"
+        const val COL_ARTIST_COUNTRY = "country_code"
+        const val COL_ARTIST_SELECTED = "is_selected"
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -32,44 +34,37 @@ class DatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME
                 + "$COL_TITLE TEXT, "
                 + "$COL_ARTIST TEXT, "
                 + "$COL_DURATION TEXT, "
-                + "$COL_THUMBNAIL TEXT)")
+                + "$COL_THUMBNAIL TEXT, "
+                + "$COL_TIMESTAMP INTEGER)")
         db.execSQL(createFavoritesTable)
 
         val createArtistsTable = ("CREATE TABLE $TABLE_ARTISTS ("
-                + "$COL_ID INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "$COL_ARTIST_ID INTEGER PRIMARY KEY AUTOINCREMENT, "
                 + "$COL_ARTIST_NAME TEXT UNIQUE, "
-                + "$COL_COUNTRY TEXT, "
-                + "$COL_IS_SELECTED INTEGER)")
+                + "$COL_ARTIST_COUNTRY TEXT, "
+                + "$COL_ARTIST_SELECTED INTEGER)")
         db.execSQL(createArtistsTable)
 
-        // Boshlang'ich xonandalarni kiritish
-        insertDefaultArtists(db)
-    }
-
-    private fun insertDefaultArtists(db: SQLiteDatabase) {
-        val defaultArtists = listOf(
-            Triple("Ozodbek Nazarbekov", "uz", 1),
-            Triple("Rayhon G'aniyeva", "uz", 1),
-            Triple("Sardor Mamadaliyev", "uz", 0),
-            Triple("Sevara Nazarxon", "uz", 1),
-            Triple("Tarkan", "tr", 1),
-            Triple("Mustafa Sandal", "tr", 0),
-            Triple("Edis", "tr", 1),
-            Triple("Aleksandr Rybak", "ru", 1),
-            Triple("Polina Gagarina", "ru", 1),
-            Triple("Dima Bilan", "ru", 0),
-            Triple("Ed Sheeran", "global", 1),
-            Triple("The Weeknd", "global", 1),
-            Triple("Dua Lipa", "global", 0)
+        // Boshlang'ich xonandalar
+        val initialArtists = listOf(
+            Triple("Ozodbek Nazarbekov", "UZ", 1),
+            Triple("Rayhon", "UZ", 1),
+            Triple("Shahzoda", "UZ", 1),
+            Triple("Tarkan", "TR", 1),
+            Triple("Mustafa Sandal", "TR", 1),
+            Triple("Eminem", "EN", 1),
+            Triple("Ed Sheeran", "EN", 1),
+            Triple("Polina Gagarina", "RU", 1),
+            Triple("Sergey Lazarev", "RU", 1)
         )
 
-        for (artist in defaultArtists) {
+        for (artist in initialArtists) {
             val values = ContentValues().apply {
                 put(COL_ARTIST_NAME, artist.first)
-                put(COL_COUNTRY, artist.second)
-                put(COL_IS_SELECTED, artist.third)
+                put(COL_ARTIST_COUNTRY, artist.second)
+                put(COL_ARTIST_SELECTED, artist.third)
             }
-            db.insertWithOnConflict(TABLE_ARTISTS, null, values, SQLiteDatabase.CONFLICT_IGNORE)
+            db.insert(TABLE_ARTISTS, null, values)
         }
     }
 
@@ -80,100 +75,86 @@ class DatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME
     }
 
     fun addFavorite(videoId: String, title: String, artist: String, duration: String, thumbnail: String): Boolean {
-        val db = writableDatabase
+        val db = this.writableDatabase
         val values = ContentValues().apply {
             put(COL_VIDEO_ID, videoId)
             put(COL_TITLE, title)
             put(COL_ARTIST, artist)
             put(COL_DURATION, duration)
             put(COL_THUMBNAIL, thumbnail)
+            put(COL_TIMESTAMP, System.currentTimeMillis())
         }
         val result = db.insertWithOnConflict(TABLE_FAVORITES, null, values, SQLiteDatabase.CONFLICT_REPLACE)
         return result != -1L
     }
 
     fun removeFavorite(videoId: String) {
-        val db = writableDatabase
+        val db = this.writableDatabase
         db.delete(TABLE_FAVORITES, "$COL_VIDEO_ID = ?", arrayOf(videoId))
     }
 
     fun isFavorite(videoId: String): Boolean {
-        val db = readableDatabase
+        val db = this.readableDatabase
         val cursor = db.query(TABLE_FAVORITES, arrayOf(COL_ID), "$COL_VIDEO_ID = ?", arrayOf(videoId), null, null, null)
         val exists = cursor.count > 0
         cursor.close()
         return exists
     }
 
-    fun getFavorites(): List<SongModel> {
-        val list = mutableListOf<SongModel>()
-        val db = readableDatabase
-        val cursor = db.rawQuery("SELECT * FROM $TABLE_FAVORITES ORDER BY $COL_ID DESC", null)
+    fun getFavorites(): List<Map<String, String>> {
+        val list = mutableListOf<Map<String, String>>()
+        val db = this.readableDatabase
+        val cursor = db.rawQuery("SELECT * FROM $TABLE_FAVORITES ORDER BY $COL_TIMESTAMP DESC", null)
         if (cursor.moveToFirst()) {
             do {
-                list.add(
-                    SongModel(
-                        videoId = cursor.getString(cursor.getColumnIndexOrThrow(COL_VIDEO_ID)),
-                        title = cursor.getString(cursor.getColumnIndexOrThrow(COL_TITLE)),
-                        artist = cursor.getString(cursor.getColumnIndexOrThrow(COL_ARTIST)),
-                        duration = cursor.getString(cursor.getColumnIndexOrThrow(COL_DURATION)),
-                        thumbnailUrl = cursor.getString(cursor.getColumnIndexOrThrow(COL_THUMBNAIL))
-                    )
+                val item = mapOf(
+                    "video_id" to cursor.getString(cursor.getColumnIndexOrThrow(COL_VIDEO_ID)),
+                    "title" to cursor.getString(cursor.getColumnIndexOrThrow(COL_TITLE)),
+                    "artist" to cursor.getString(cursor.getColumnIndexOrThrow(COL_ARTIST)),
+                    "duration" to cursor.getString(cursor.getColumnIndexOrThrow(COL_DURATION)),
+                    "thumbnail_url" to cursor.getString(cursor.getColumnIndexOrThrow(COL_THUMBNAIL))
                 )
+                list.add(item)
             } while (cursor.moveToNext())
         }
         cursor.close()
         return list
     }
 
-    fun getArtists(countryCode: String): List<ArtistModel> {
-        val list = mutableListOf<ArtistModel>()
-        val db = readableDatabase
-        val cursor = db.query(TABLE_ARTISTS, null, "$COL_COUNTRY = ?", arrayOf(countryCode), null, null, null)
+    fun getArtists(country: String): List<Map<String, Any>> {
+        val list = mutableListOf<Map<String, Any>>()
+        val db = this.readableDatabase
+        val cursor = db.query(TABLE_ARTISTS, null, "$COL_ARTIST_COUNTRY = ?", arrayOf(country), null, null, null)
         if (cursor.moveToFirst()) {
             do {
-                list.add(
-                    ArtistModel(
-                        name = cursor.getString(cursor.getColumnIndexOrThrow(COL_ARTIST_NAME)),
-                        countryCode = cursor.getString(cursor.getColumnIndexOrThrow(COL_COUNTRY)),
-                        isSelected = cursor.getInt(cursor.getColumnIndexOrThrow(COL_IS_SELECTED)) == 1
-                    )
+                val item = mapOf(
+                    "id" to cursor.getInt(cursor.getColumnIndexOrThrow(COL_ARTIST_ID)),
+                    "name" to cursor.getString(cursor.getColumnIndexOrThrow(COL_ARTIST_NAME)),
+                    "country" to cursor.getString(cursor.getColumnIndexOrThrow(COL_ARTIST_COUNTRY)),
+                    "is_selected" to (cursor.getInt(cursor.getColumnIndexOrThrow(COL_ARTIST_SELECTED)) == 1)
                 )
+                list.add(item)
             } while (cursor.moveToNext())
         }
         cursor.close()
         return list
     }
 
-    fun addArtist(name: String, countryCode: String) {
-        val db = writableDatabase
+    fun addArtist(name: String, country: String) {
+        val db = this.writableDatabase
         val values = ContentValues().apply {
             put(COL_ARTIST_NAME, name)
-            put(COL_COUNTRY, countryCode)
-            put(COL_IS_SELECTED, 1)
+            put(COL_ARTIST_COUNTRY, country)
+            put(COL_ARTIST_SELECTED, 1)
         }
         db.insertWithOnConflict(TABLE_ARTISTS, null, values, SQLiteDatabase.CONFLICT_IGNORE)
     }
 
-    fun updateArtistSelection(name: String, isSelected: Boolean) {
-        val db = writableDatabase
+    fun updateArtistSelection(id: Int, isSelected: Boolean) {
+        val db = this.writableDatabase
         val values = ContentValues().apply {
-            put(COL_IS_SELECTED, if (isSelected) 1 else 0)
+            put(COL_ARTIST_SELECTED, if (isSelected) 1 else 0)
         }
-        db.update(TABLE_ARTISTS, values, "$COL_ARTIST_NAME = ?", arrayOf(name))
+        db.update(TABLE_ARTISTS, values, "$COL_ARTIST_ID = ?", arrayOf(id.toString()))
     }
 }
-
-data class SongModel(
-    val videoId: String,
-    val title: String,
-    val artist: String,
-    val duration: String,
-    val thumbnailUrl: String
-)
-
-data class ArtistModel(
-    val name: String,
-    val countryCode: String,
-    var isSelected: Boolean
-)
