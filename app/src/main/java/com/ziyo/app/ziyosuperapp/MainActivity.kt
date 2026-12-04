@@ -1,7 +1,6 @@
 package com.ziyo.app.ziyosuperapp
 
 import android.app.AlertDialog
-import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -40,11 +39,11 @@ class MainActivity : AppCompatActivity() {
     private val videoList = mutableListOf<VideoItem>()
     private lateinit var feedAdapter: VideoAdapter
 
-    data class VideoItem(val id: String, val title: String, val artist: String, val thumbnail: String)
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         dbHelper = DatabaseHelper(this)
+
+        player = ExoPlayer.Builder(this).build()
 
         val rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -96,6 +95,7 @@ class MainActivity : AppCompatActivity() {
         playerView = PlayerView(this).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 400)
             useController = true
+            player = this@MainActivity.player
         }
         rootLayout.addView(playerView)
 
@@ -105,9 +105,98 @@ class MainActivity : AppCompatActivity() {
             layoutManager = LinearLayoutManager(this@MainActivity)
         }
 
-        feedAdapter = VideoAdapter(videoList) { video -> playVideo(video.id) }
+        feedAdapter = VideoAdapter(videoList) { video: VideoItem -> playVideo(video.id) }
         feedRecyclerView.adapter = feedAdapter
         rootLayout.addView(feedRecyclerView)
 
-        setContentView
-}}
+        setContentView(rootLayout)
+        searchVideos("Uzbek music")
+    }
+
+    private fun searchVideos(query: String) {
+        executor.execute {
+            for (server in apiServers) {
+                try {
+                    val request = Request.Builder().url("$server/search?q=${Uri.encode(query)}&filter=videos").build()
+                    val response = httpClient.newCall(request).execute()
+                    if (response.isSuccessful) {
+                        val body = response.body?.string() ?: continue
+                        val json = JSONObject(body)
+                        val items = json.optJSONArray("items") ?: continue
+                        
+                        val newList = mutableListOf<VideoItem>()
+                        for (i in 0 until items.length()) {
+                            val item = items.getJSONObject(i)
+                            val url = item.optString("url")
+                            val videoId = if (url.contains("watch?v=")) url.substringAfter("watch?v=") else url.substringAfterLast("/")
+                            val title = item.optString("title")
+                            val uploader = item.optString("uploaderName")
+                            val thumbnail = item.optString("thumbnail")
+                            if (videoId.isNotEmpty()) {
+                                newList.add(VideoItem(videoId, title, uploader, thumbnail))
+                            }
+                        }
+
+                        handler.post {
+                            videoList.clear()
+                            videoList.addAll(newList)
+                            feedAdapter.notifyDataSetChanged()
+                        }
+                        return@execute
+                    }
+                } catch (_: Exception) {
+                }
+            }
+            handler.post {
+                Toast.makeText(this, "Internet tarmog'ida xatolik yuz berdi", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun playVideo(videoId: String) {
+        executor.execute {
+            for (server in apiServers) {
+                try {
+                    val request = Request.Builder().url("$server/streams/$videoId").build()
+                    val response = httpClient.newCall(request).execute()
+                    if (response.isSuccessful) {
+                        val body = response.body?.string() ?: continue
+                        val json = JSONObject(body)
+                        val audioStreams = json.optJSONArray("audioStreams")
+                        if (audioStreams != null && audioStreams.length() > 0) {
+                            val streamUrl = audioStreams.getJSONObject(0).optString("url")
+                            if (streamUrl.isNotEmpty()) {
+                                handler.post {
+                                    player.setMediaItem(MediaItem.fromUri(streamUrl))
+                                    player.prepare()
+                                    player.play()
+                                }
+                                return@execute
+                            }
+                        }
+                    }
+                } catch (_: Exception) {
+                }
+            }
+            handler.post {
+                Toast.makeText(this, "Videoni ijro etib bo'lmadi", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun showCatalogDialog() {
+        val artists = arrayOf("Rayhon", "Sogdiana", "Ziyoda", "Shahzoda", "Ulug'bek Rahmatullayev")
+        AlertDialog.Builder(this)
+            .setTitle("Xonandalar katalogi")
+            .setItems(artists) { _, which ->
+                searchVideos(artists[which])
+            }
+            .show()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        player.release()
+        executor.shutdown()
+    }
+}
