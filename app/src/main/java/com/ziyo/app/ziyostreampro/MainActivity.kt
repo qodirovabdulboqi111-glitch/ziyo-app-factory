@@ -113,8 +113,6 @@ class MainActivity : AppCompatActivity() {
             visibility = View.VISIBLE
         }
 
-        // Yuqori panel tugmalari: /, , , , , 
-        const val btnSize = 120
         val topControlsLayout = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -399,7 +397,7 @@ class MainActivity : AppCompatActivity() {
 
                 val checkBox = CheckBox(this).apply {
                     text = artistName
-                    isChecked = checkedState
+                    this.isChecked = isChecked
                     setTextColor(0xFFFFFFFF.toInt())
                     setOnCheckedChangeListener { _, checked ->
                         val checkVal = if (checked) 1 else 0
