@@ -1,6 +1,5 @@
 package com.ziyo.app.ziyosuperapp
 
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
@@ -50,7 +49,7 @@ class MainActivity : AppCompatActivity() {
         searchInput = EditText(this).apply {
             hint = "🔍 Qo'shiq yoki klip qidirish..."
             setHintTextColor(Color.parseColor("#888888"))
-            setTextColor(Color.WHITE
+            setTextColor(Color.WHITE)
             textSize = 15f
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
@@ -261,4 +260,4 @@ class MediaAdapter(
     }
 
     override fun getItemCount(): Int = items.size
-})
+}
