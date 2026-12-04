@@ -15,63 +15,75 @@ object StreamEngine {
     private val apiServers = listOf(
         "https://pipedapi.kavin.rocks",
         "https://pipedapi.tokhmi.xyz",
-        "https://inv.nadeko.net"
+        "https://inv.nadeko.net",
+        "https://vid.puffyan.us"
     )
 
-    data class MediaInfo(val id: String, val title: String, val artist: String, val thumbnail: String, val streamUrl: String)
+    data class MediaObject(val id: String, val title: String, val artist: String, val thumbnail: String, val duration: Long)
 
-    fun searchAndResolve(query: String): List<MediaInfo> {
-        val list = mutableListOf<MediaInfo>()
+    fun search(query: String): List<MediaObject> {
         for (server in apiServers) {
             try {
-                val req = Request.Builder().url("$server/search?q=${Uri.encode(query)}").build()
-                val resp = client.newCall(req).execute()
-                val body = resp.body?.string() ?: continue
-                val json = JSONObject(body)
-                val items = json.getJSONArray("items")
-
-                for (i in 0 until items.length()) {
-                    val item = items.getJSONObject(i)
-                    if (item.getString("type") == "video") {
-                        val id = item.getString("url").replace("/watch?v=", "")
-                        val title = item.getString("title")
-                        val uploader = item.optString("uploaderName", "Ziyo Artist")
-                        val thumb = item.optString("thumbnail", "")
-                        
-                        val streamUrl = getDirectStream(server, id)
-                        if (streamUrl.isNotEmpty()) {
-                            list.add(MediaInfo(id, title, uploader, thumb, streamUrl))
+                val request = Request.Builder()
+                    .url("$server/search?q=${Uri.encode(query)}")
+                    .build()
+                client.newCall(request).execute().use { response ->
+                    if (response.isSuccessful) {
+                        val body = response.body?.string() ?: return@use
+                        val json = JSONObject(body)
+                        val items = json.getJSONArray("items")
+                        val list = mutableListOf<MediaObject>()
+                        for (i in 0 until items.length()) {
+                            val item = items.getJSONObject(i)
+                            if (item.optString("type") == "video") {
+                                val urlPath = item.optString("url")
+                                val id = if (urlPath.contains("?v=")) urlPath.substringAfter("?v=") else urlPath.replace("/watch?v=", "")
+                                val title = item.optString("title", "No Title")
+                                val artist = item.optString("uploaderName", "Ziyo Artist")
+                                val thumb = item.optString("thumbnail", "")
+                                val duration = item.optLong("duration", 0L)
+                                list.add(MediaObject(id, title, artist, thumb, duration))
+                            }
                         }
+                        if (list.isNotEmpty()) return list
                     }
                 }
-                if (list.isNotEmpty()) break
             } catch (e: Exception) {
                 e.printStackTrace()
             }
         }
-        return list
+        return emptyList()
     }
 
-    private fun getDirectStream(server: String, videoId: String): String {
-        try {
-            val req = Request.Builder().url("$server/streams/$videoId").build()
-            val resp = client.newCall(req).execute()
-            val body = resp.body?.string() ?: return ""
-            val json = JSONObject(body)
-            val audioStreams = json.getJSONArray("audioStreams")
-            for (i in 0 until audioStreams.length()) {
-                val stream = audioStreams.getJSONObject(i)
-                val codec = stream.optString("codec", "")
-                if (codec.contains("mp4") || codec.contains("opus") || codec.contains("webm")) {
-                    return stream.getString("url")
+    fun getDirectStreamUrl(videoId: String): String? {
+        for (server in apiServers) {
+            try {
+                val request = Request.Builder()
+                    .url("$server/streams/$videoId")
+                    .build()
+                client.newCall(request).execute().use { response ->
+                    if (response.isSuccessful) {
+                        val body = response.body?.string() ?: return@use
+                        val json = JSONObject(body)
+                        val audioStreams = json.getJSONArray("audioStreams")
+                        for (i in 0 until audioStreams.length()) {
+                            val stream = audioStreams.getJSONObject(i)
+                            val codec = stream.optString("codec", "")
+                            val url = stream.optString("url", "")
+                            if ((codec.contains("mp4") || codec.contains("opus") || codec.contains("m4a")) && url.isNotEmpty()) {
+                                return url
+                            }
+                        }
+                        if (audioStreams.length() > 0) {
+                            val url = audioStreams.getJSONObject(0).optString("url", "")
+                            if (url.isNotEmpty()) return url
+                        }
+                    }
                 }
+            } catch (e: Exception) {
+                e.printStackTrace()
             }
-            if (audioStreams.length() > 0) {
-                return audioStreams.getJSONObject(0).getString("url")
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
         }
-        return ""
+        return null
     }
 }
