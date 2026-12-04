@@ -40,4 +40,3 @@ class DatabaseHelper(context: Context) : SQLiteOpenHelper(context, "ziyo_stream.
         return list
     }
 }
-```

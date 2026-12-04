@@ -1,4 +1,3 @@
-```kotlin
 package com.ziyo.app.ziyostreampro
 
 import android.graphics.Color
