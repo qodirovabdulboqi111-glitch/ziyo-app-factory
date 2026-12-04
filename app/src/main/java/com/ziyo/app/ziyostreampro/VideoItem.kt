@@ -1,4 +1,3 @@
-```kotlin
 package com.ziyo.app.ziyostreampro
 
 data class VideoItem(
@@ -14,4 +13,3 @@ data class ArtistItem(
     val country: String,
     var isChecked: Boolean = false
 )
-```
