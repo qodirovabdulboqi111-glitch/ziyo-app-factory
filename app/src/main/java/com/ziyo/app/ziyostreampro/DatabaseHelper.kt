@@ -1,4 +1,3 @@
-```kotlin
 package com.ziyo.app.ziyostreampro
 
 import android.content.Context
@@ -11,7 +10,6 @@ class DatabaseHelper(context: Context) : SQLiteOpenHelper(context, "ziyo_stream.
         db.execSQL("CREATE TABLE favorites (id INTEGER PRIMARY KEY AUTOINCREMENT, video_id TEXT, title TEXT, artist TEXT, thumbnail TEXT)")
         db.execSQL("CREATE TABLE artists (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, country TEXT, is_selected INTEGER DEFAULT 0)")
         
-        // Dastlabki xonandalar
         val initialArtists = arrayOf(
             Triple("Sherali Jo'rayev", "UZ", 0),
             Triple("Tarkan", "TR", 0),

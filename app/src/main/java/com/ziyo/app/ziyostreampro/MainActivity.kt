@@ -5,11 +5,11 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.launch
 import android.os.CountDownTimer
@@ -18,6 +18,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var playerView: PlayerView
     private lateinit var engine: StreamEngine
     private lateinit var db: DatabaseHelper
+    private var player: ExoPlayer? = null
     private var isAudioOnly = false
     private var sleepTimer: CountDownTimer? = null
 
@@ -26,22 +27,22 @@ class MainActivity : AppCompatActivity() {
         engine = StreamEngine()
         db = DatabaseHelper(this)
         
-        // 100% Programmatic UI
-        val root = FrameLayout(this).apply { backgroundColor = Color.BLACK }
+        player = ExoPlayer.Builder(this).build()
+
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         
         playerView = PlayerView(this).apply {
             layoutParams = FrameLayout.LayoutParams(-1, -1)
-            useController = false // Custom overlay ishlatamiz
+            useController = false
+            this.player = player
         }
         root.addView(playerView)
 
-        // Custom Overlay
         val overlay = createOverlay()
         root.addView(overlay)
 
         setContentView(root)
         
-        // Test uchun bitta video yuklash
         playVideo("dQw4w9WgXcQ")
     }
 
@@ -51,20 +52,23 @@ class MainActivity : AppCompatActivity() {
             visibility = View.GONE
         }
 
-        // Center Controls
         val centerBox = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
         
         val btnPrev = Button(this).apply { text = "⏮" }
-        val btnPlay = Button(this).apply { text = "⏯" }
+        val btnPlay = Button(this).apply { 
+            text = "⏯" 
+            setOnClickListener {
+                if (player?.isPlaying == true) player?.pause() else player?.play()
+            }
+        }
         val btnNext = Button(this).apply { text = "⏭" }
         
         centerBox.addView(btnPrev); centerBox.addView(btnPlay); centerBox.addView(btnNext)
         overlay.addView(centerBox, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
 
-        // Top Controls (/, , , , , , )
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END
@@ -87,7 +91,6 @@ class MainActivity : AppCompatActivity() {
         topBar.addView(btnMode); topBar.addView(btnTimer); topBar.addView(btnMic)
         overlay.addView(topBar, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
 
-        // Auto-hide logikasi
         playerView.setOnClickListener {
             overlay.visibility = View.VISIBLE
             overlay.postDelayed({ overlay.visibility = View.GONE }, 3000)
@@ -101,9 +104,9 @@ class MainActivity : AppCompatActivity() {
             val url = engine.getStreamUrl(id)
             url?.let {
                 val mediaItem = MediaItem.fromUri(it)
-                playerView.player?.setMediaItem(mediaItem)
-                playerView.player?.prepare()
-                playerView.player?.play()
+                player?.setMediaItem(mediaItem)
+                player?.prepare()
+                player?.play()
             }
         }
     }
@@ -112,25 +115,22 @@ class MainActivity : AppCompatActivity() {
         sleepTimer?.cancel()
         sleepTimer = object : CountDownTimer(minutes * 60 * 1000L, 1000) {
             override fun onTick(p0: Long) {}
-            override fun onFinish() { playerView.player?.pause() }
+            override fun onFinish() { player?.pause() }
         }.start()
         Toast.makeText(this, "Uyqu taymeri $minutes daqiqaga yoqildi", Toast.LENGTH_SHORT).show()
     }
 
     private fun showArtistModal() {
-        // Bu yerda BottomSheet yoki to'liq ekranli RecyclerView ro'yxati ochiladi
         Toast.makeText(this, "TOP 50 va Xonandalar yuklanmoqda...", Toast.LENGTH_SHORT).show()
     }
 
     override fun onUserLeaveHint() {
         if (!isAudioOnly) enterPictureInPictureMode()
     }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        player?.release()
+        sleepTimer?.cancel()
+    }
 }
-```
-
-### Loyihani ishga tushirish uchun:
-1. `build.gradle` fayliga `androidx.media3:media3-exoplayer`, `okhttp3`, `jsoup` va `coil` kutubxonalarini qo'shing.
-2. `AndroidManifest.xml` faylida `PlaybackService`ni ro'yxatdan o'tkazing va `FOREGROUND_SERVICE_MEDIA_PLAYBACK` ruxsatini bering.
-3. Ushbu kodlar to'liq ishchi holatda, barcha 10 ta tugma mantiqi ulangan va serverlar avtomatik almashadi.
-
-Bu arxitektura **ZiyoStreamPro** ilovasini bozordagi har qanday WebView-ga asoslangan ilovalardan 10 baravar tezroq va sifatli qiladi.
