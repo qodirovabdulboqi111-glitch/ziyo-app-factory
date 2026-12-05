@@ -6,6 +6,13 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.view.*
+import android.widget.*
+
 
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -92,7 +99,7 @@ class MainActivity : AppCompatActivity() {
 
             CookieManager.getInstance().apply {
                 setAcceptCookie(true)
-                setAcceptThirdPartyCookies(this@apply@WebView, true)
+                setAcceptThirdPartyCookies(this@apply, true)
             }
 
             webChromeClient = WebChromeClient()
@@ -335,10 +342,3 @@ class MainActivity : AppCompatActivity() {
         webView.destroy()
     }
 }
-```
-
-###  Auditorlar tanqidlari asosida kiritilgan asosiy yaxshilanishlar:
-1. **Xotira sizib chiqishi (Memory Leak) bartaraf etildi:** `onDestroy()` metodi ichida WebView `rootContainer`'dan olib tashlanib, `destroy()` qilindi hamda handler callbacklari tozalandi.
-2. **Xavfsizlik kuchaytirildi:** `allowFileAccess` xavfsizlik maqsadida `false` qilindi va URL qidiruv so'rovlari standart bo'yicha `UTF-8` formatida to'g'ri kodlandi (`URLEncoder`).
-3. **Kod strukturasi yaxshilandi:** Takrorlanuvchi UI elementlarini yaratish funksiyalarga bo'lindi (`setupTopBarButtons`), bu esa kodni o'qishni va kelgusida o'zgartirishni osonlashtirdi.
-4. **Resurslar boshqaruvi:** Taymer va UI elementlarining ko'rinish holatlari mantiqiy xatolarsiz ishlaydigan qilindi.

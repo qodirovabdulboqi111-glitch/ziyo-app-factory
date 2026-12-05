@@ -6,6 +6,13 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.view.*
+import android.widget.*
+
 
 import android.content.ContentValues
 import android.content.Context
@@ -48,7 +55,7 @@ class AppDatabase private constructor(context: Context) : SQLiteOpenHelper(
 
         fun getInstance(context: Context): AppDatabase {
             return instance ?: synchronized(this) {
-                context.getDatabasePath(DATABASE_NAME).apply { parentFile?.mkdirs() }.apply {
+                context.getDatabasePath(DATABASE_NAME).apply { parentFile?.mkdirs() }.apply { parentFile?.mkdirs() }.apply {
                     parentFile?.mkdirs()
                 }
                 instance ?: AppDatabase(context).also { instance = it }
