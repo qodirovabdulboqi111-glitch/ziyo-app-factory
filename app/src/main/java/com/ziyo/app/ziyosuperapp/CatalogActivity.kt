@@ -61,7 +61,6 @@ class CatalogActivity : AppCompatActivity() {
             fitsSystemWindows = true
         }
 
-        // 1. Yuqori sarlavha (Header)
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(16), dp(12), dp(16), dp(12))
@@ -92,7 +91,6 @@ class CatalogActivity : AppCompatActivity() {
         header.addView(title)
         root.addView(header)
 
-        // 2. Qidiruv paneli (Search Box)
         val searchContainer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(16), dp(10), dp(16), dp(8))
@@ -123,7 +121,6 @@ class CatalogActivity : AppCompatActivity() {
         searchContainer.addView(etSearch)
         root.addView(searchContainer)
 
-        // 3. Tablar paneli (Horizontal Scroll)
         val tabScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             setBackgroundColor(Color.parseColor("#0F172A"))
@@ -151,7 +148,6 @@ class CatalogActivity : AppCompatActivity() {
         tabScroll.addView(tabLayoutContainer)
         root.addView(tabScroll)
 
-        // 4. Asosiy Dinamik Kontent
         val scrollContent = ScrollView(this).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             isFillViewport = true
@@ -169,7 +165,6 @@ class CatalogActivity : AppCompatActivity() {
     private fun renderTab(tabIndex: Int) {
         currentTab = tabIndex
 
-        // Tab tugmalari ko'rinishini faollashtirish
         for (i in 0 until tabLayoutContainer.childCount) {
             val v = tabLayoutContainer.getChildAt(i) as TextView
             if (i == tabIndex) {
@@ -186,13 +181,11 @@ class CatalogActivity : AppCompatActivity() {
 
         contentContainer.removeAllViews()
 
-        // Agar "Sevimlilar" bo'limi tanlansa
         if (tabIndex == 5) {
             renderFavoritesView()
             return
         }
 
-        // --- A. YANGI IJROCHI QO'SHISH MAYDONI ---
         val addRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -230,7 +223,6 @@ class CatalogActivity : AppCompatActivity() {
         addRow.addView(btnAdd)
         contentContainer.addView(addRow)
 
-        // --- B. ARALASHTIRIB IJRO ETISH TUGMASI (SHUFFLE) ---
         val btnPlayShuffle = Button(this).apply {
             text = if (selectedSingers.isEmpty()) "🔀 Belgilanganlarni aralashtirib eshitish" else "🔀 Tanlangan (${selectedSingers.size}) ijrochini tinglash"
             textSize = 14.5f
@@ -255,7 +247,6 @@ class CatalogActivity : AppCompatActivity() {
         }
         contentContainer.addView(btnPlayShuffle)
 
-        // --- C. MASHHUR IJROCHILAR RO'YXATI (CHECKBOX'LAR) ---
         val singersHeader = TextView(this).apply {
             text = "🎤 Ijrochilar (Checkbox orqali bir nechtasini tanlang):"
             textSize = 15f
@@ -303,7 +294,6 @@ class CatalogActivity : AppCompatActivity() {
             }
         }
 
-        // --- D. TOP 50 XIT RO'YXATI ---
         val top50Header = TextView(this).apply {
             text = "\n🔥 TOP 50 ENG ZO'R XITLAR"
             textSize = 16f
@@ -317,7 +307,6 @@ class CatalogActivity : AppCompatActivity() {
         val top50List = mutableListOf<SongItem>()
         top50List.addAll(baseCategorySongs)
 
-        // Agar ro'yxat 50 tadan kam bo'lsa, mos mashhur xitlar bilan to'ldiramiz
         val catName = tabs[tabIndex].replace(Regex("[^a-zA-Z' ]"), "").trim()
         val currentSize = top50List.size
         if (currentSize < 50) {

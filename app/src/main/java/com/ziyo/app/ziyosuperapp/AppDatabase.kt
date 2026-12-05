@@ -18,7 +18,6 @@ class AppDatabase private constructor(context: Context) : SQLiteOpenHelper(
         private const val DATABASE_NAME = "ziyostream_sapphire.db"
         private const val DATABASE_VERSION = 2
 
-        // Sevimlilar jadvali
         const val TABLE_FAVORITES = "favorites"
         const val COL_ID = "id"
         const val COL_TITLE = "title"
@@ -27,7 +26,6 @@ class AppDatabase private constructor(context: Context) : SQLiteOpenHelper(
         const val COL_CATEGORY = "category"
         const val COL_TIMESTAMP = "timestamp"
 
-        // Tarix jadvali
         const val TABLE_HISTORY = "history"
         const val COL_HIST_ID = "id"
         const val COL_HIST_TITLE = "title"
@@ -36,7 +34,6 @@ class AppDatabase private constructor(context: Context) : SQLiteOpenHelper(
         const val COL_HIST_CATEGORY = "category"
         const val COL_HIST_TIMESTAMP = "timestamp"
 
-        // Maxsus xonandalar jadvali
         const val TABLE_CUSTOM_SINGERS = "custom_singers"
         const val COL_SINGER_NAME = "name"
         const val COL_SINGER_CATEGORY = "cat_key"
@@ -46,18 +43,12 @@ class AppDatabase private constructor(context: Context) : SQLiteOpenHelper(
 
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
-                context.getDatabasePath(DATABASE_NAME).apply { parentFile?.mkdirs() }.apply {
-                    parentFile?.mkdirs()
-                }
+                context.getDatabasePath(DATABASE_NAME).apply { parentFile?.mkdirs() }.parentFile?.mkdirs()
                 val instance = AppDatabase(context.applicationContext)
                 INSTANCE = instance
                 instance
             }
         }
-
-        // =========================================================================
-        // HAR BIR KATEGORIYA UCHUN BOY VA TO'LIQ TAYYOR RO'YXATLAR (30-50 TA ELEMENT)
-        // =========================================================================
 
         val UZBEK_SONGS = listOf(
             SongItem("Munojot", "Sherali Jo'rayev", "Sherali Jo'rayev Munojot", "O'zbek"),
@@ -297,10 +288,6 @@ class AppDatabase private constructor(context: Context) : SQLiteOpenHelper(
         onCreate(db)
     }
 
-    // ==========================================
-    // SEVIMLILAR (FAVORITES) AMALLARI
-    // ==========================================
-
     fun addFavorite(title: String, artist: String, url: String, category: String): Long {
         val db = writableDatabase
         val cv = ContentValues().apply {
@@ -347,13 +334,8 @@ class AppDatabase private constructor(context: Context) : SQLiteOpenHelper(
         return list
     }
 
-    // ==========================================
-    // IJRO TARIXI (HISTORY) AMALLARI
-    // ==========================================
-
     fun addToHistory(title: String, artist: String, url: String, category: String): Long {
         val db = writableDatabase
-        // Bir xil URL qayta kelsa, oxirgi vaqtini yangilash uchun avvalgisini tozalash
         db.delete(TABLE_HISTORY, "$COL_HIST_URL = ?", arrayOf(url))
 
         val cv = ContentValues().apply {
@@ -365,7 +347,6 @@ class AppDatabase private constructor(context: Context) : SQLiteOpenHelper(
         }
         val insertedId = db.insert(TABLE_HISTORY, null, cv)
 
-        // Tarix hajmini me'yorda (oxirgi 200 ta) saqlash
         db.execSQL(
             """
             DELETE FROM $TABLE_HISTORY 
@@ -404,10 +385,6 @@ class AppDatabase private constructor(context: Context) : SQLiteOpenHelper(
         val db = writableDatabase
         return db.delete(TABLE_HISTORY, null, null)
     }
-
-    // ==========================================
-    // MAXSUS QO'SHILGAN XONANDALAR AMALLARI
-    // ==========================================
 
     fun addCustomSinger(name: String, categoryKey: String): Long {
         val db = writableDatabase

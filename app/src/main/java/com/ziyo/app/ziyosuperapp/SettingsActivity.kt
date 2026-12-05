@@ -43,7 +43,6 @@ class SettingsActivity : AppCompatActivity() {
             fitsSystemWindows = true
         }
 
-        // --- Yuqori Sarlavha (Header) ---
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(16), dp(16), dp(16), dp(16))
@@ -71,7 +70,6 @@ class SettingsActivity : AppCompatActivity() {
         header.addView(headerTitle)
         root.addView(header)
 
-        // --- Asosiy Scroll Bo'limi ---
         val scrollView = ScrollView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -85,19 +83,15 @@ class SettingsActivity : AppCompatActivity() {
             setPadding(dp(16), dp(12), dp(16), dp(32))
         }
 
-        // 1. UYQU TAYMERI BO'LIMI
         content.addView(createSectionHeader("⏰ Uyqu Taymeri (Sleep Timer)"))
         content.addView(buildSleepTimerCard())
 
-        // 2. MAVZU VA IJRO REJIMLARI
         content.addView(createSectionHeader("🎨 Rejim va Oqim Sozlamalari"))
         content.addView(buildPlaybackModeCard())
 
-        // 3. MA'LUMOTLARNI EKSPORT QILISH VA TOZALASH
         content.addView(createSectionHeader("💾 Ma'lumotlar Boshqaruvi"))
         content.addView(buildDataManagementCard())
 
-        // 4. ILOVA HAQIDA VA MEDIA-ENGINE METADATA
         content.addView(createSectionHeader("ℹ️ Tizim Ma'lumotlari"))
         content.addView(buildAboutAppCard())
 
@@ -116,7 +110,6 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    // --- 1. Uyqu Taymeri Karti ---
     private fun buildSleepTimerCard(): CardView {
         val card = CardView(this).apply {
             setCardBackgroundColor(Color.parseColor("#111827"))
@@ -179,7 +172,6 @@ class SettingsActivity : AppCompatActivity() {
         return card
     }
 
-    // --- 2. Ijro va Mavzu Rejimlari Karti ---
     private fun buildPlaybackModeCard(): CardView {
         val card = CardView(this).apply {
             setCardBackgroundColor(Color.parseColor("#111827"))
@@ -196,7 +188,6 @@ class SettingsActivity : AppCompatActivity() {
             setPadding(dp(16), dp(16), dp(16), dp(16))
         }
 
-        // Standart Klipsiz Audio-Rejimini yoqish
         val switchAudioOnly = CheckBox(this).apply {
             text = "Boshlang'ich rejim: Klipsiz Audio (Trafik 80% tejaladi)"
             textSize = 14f
@@ -209,7 +200,6 @@ class SettingsActivity : AppCompatActivity() {
         }
         container.addView(switchAudioOnly)
 
-        // Reklama Filtrlarini Kuchaytirish
         val switchAdFilter = CheckBox(this).apply {
             text = "Video o'rtasidagi reklamalarni avtomatik o'tkazib yuborish"
             textSize = 14f
@@ -222,7 +212,6 @@ class SettingsActivity : AppCompatActivity() {
         }
         container.addView(switchAdFilter)
 
-        // Mavzu tanlash (Vizual uslub)
         val themeLabel = TextView(this).apply {
             text = "\nVizual Mavzu (Design Theme):"
             textSize = 13f
@@ -261,7 +250,6 @@ class SettingsActivity : AppCompatActivity() {
         return card
     }
 
-    // --- 3. Ma'lumotlarni Eksport va Tozalash Karti ---
     private fun buildDataManagementCard(): CardView {
         val card = CardView(this).apply {
             setCardBackgroundColor(Color.parseColor("#111827"))
@@ -278,7 +266,6 @@ class SettingsActivity : AppCompatActivity() {
             setPadding(dp(16), dp(16), dp(16), dp(16))
         }
 
-        // Sevimlilarni eksport qilish (JSON / Matnli fayl ko'rinishida ulashish)
         val btnExport = Button(this).apply {
             text = "📤 Sevimlilar Ro'yxatini Eksport Qilish"
             textSize = 14f
@@ -291,7 +278,6 @@ class SettingsActivity : AppCompatActivity() {
         }
         container.addView(btnExport)
 
-        // WebView Keshini Tozalash
         val btnClearWebCache = Button(this).apply {
             text = "🧹 Brauzer Keshini Tozalash"
             textSize = 14f
@@ -304,7 +290,6 @@ class SettingsActivity : AppCompatActivity() {
         }
         container.addView(btnClearWebCache)
 
-        // Sevimlilar Bazasini Butunlay O'chirish
         val btnResetFavorites = Button(this).apply {
             text = "🗑 Sevimlilarni Butunlay Tozalash"
             textSize = 14f
@@ -317,7 +302,6 @@ class SettingsActivity : AppCompatActivity() {
         }
         container.addView(btnResetFavorites)
 
-        // Foydalanuvchi qo'shgan ijrochilarni tozalash
         val btnResetSingers = Button(this).apply {
             text = "🎤 Kiritilgan Yangi Xonandalarni O'chirish"
             textSize = 14f
@@ -332,7 +316,6 @@ class SettingsActivity : AppCompatActivity() {
         return card
     }
 
-    // --- 4. Ilova Haqida va Tizim Metadatasi ---
     private fun buildAboutAppCard(): CardView {
         val card = CardView(this).apply {
             setCardBackgroundColor(Color.parseColor("#0F172A"))
@@ -374,8 +357,6 @@ class SettingsActivity : AppCompatActivity() {
         card.addView(container)
         return card
     }
-
-    // --- Amaliy Harakatlar (Logic Handlers) ---
 
     private fun exportFavoritesData() {
         val favorites = db.getAllFavorites()

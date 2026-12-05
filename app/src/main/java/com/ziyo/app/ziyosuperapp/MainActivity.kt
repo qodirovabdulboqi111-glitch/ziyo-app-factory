@@ -101,7 +101,6 @@ class MainActivity : AppCompatActivity() {
         loadMediaUrl(initialUrl)
     }
 
-    // 2-TUZATISH: Touch hodisalari WebView tomonidan yutib yuborilishining oldini olish
     override fun dispatchTouchEvent(ev: MotionEvent?): Boolean {
         if (ev?.action == MotionEvent.ACTION_DOWN) {
             toggleOverlayVisibility()
@@ -109,7 +108,6 @@ class MainActivity : AppCompatActivity() {
         return super.dispatchTouchEvent(ev)
     }
 
-    // 7-TUZATISH: Android 14+ (Predictive Back) arxitekturasi
     private fun setupOnBackPressed() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -138,7 +136,6 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        // 1. Fon ijrosini ta'minlovchi doimiy WebView
         webView = object : WebView(this) {
             override fun onWindowVisibilityChanged(visibility: Int) {
                 if (visibility != View.GONE) {
@@ -147,7 +144,6 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onPause() {
-                // Fonda audio to'xtamasligi uchun ataylab bo'sh qoldiriladi
             }
         }.apply {
             layoutParams = FrameLayout.LayoutParams(
@@ -157,7 +153,6 @@ class MainActivity : AppCompatActivity() {
         }
         root.addView(webView)
 
-        // 2. Klipsiz (Audio-Only) rejimi uchun UI qatlami
         audioOnlyPlaceholder = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -196,7 +191,6 @@ class MainActivity : AppCompatActivity() {
         audioOnlyPlaceholder.addView(tvAudioSubtitle)
         root.addView(audioOnlyPlaceholder)
 
-        // 3. Auto-Hide Overlay qatlami
         overlayLayout = FrameLayout(this).apply {
             setBackgroundColor(Color.parseColor("#CC0A0E17"))
             layoutParams = FrameLayout.LayoutParams(
@@ -206,7 +200,6 @@ class MainActivity : AppCompatActivity() {
             visibility = View.GONE
         }
 
-        // Yuqori panel
         val topBarContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#220F172A"))
@@ -249,7 +242,6 @@ class MainActivity : AppCompatActivity() {
             showSearchDialog()
         }
 
-        // 3-TUZATISH: CatalogActivity to'g'ri ishga tushiriladi (onNewIntent bilan integratsiya)
         val btnCatalog = createIconButton("🎤") {
             startActivity(Intent(this, CatalogActivity::class.java))
             scheduleAutoHide()
@@ -263,7 +255,6 @@ class MainActivity : AppCompatActivity() {
         topButtonsRow.addView(btnCatalog)
         topBarContainer.addView(topButtonsRow)
 
-        // Trek nomi va statusi
         val trackInfoRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -298,7 +289,6 @@ class MainActivity : AppCompatActivity() {
 
         overlayLayout.addView(topBarContainer)
 
-        // Markaziy boshqaruv paneli
         val centerControls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -330,7 +320,6 @@ class MainActivity : AppCompatActivity() {
         centerControls.addView(btnNext)
         overlayLayout.addView(centerControls)
 
-        // Pastki brend info qatori
         val bottomBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -401,7 +390,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // 8-TUZATISH: Haqiqiy resurs tejovchi "Klipsiz" rejim (JS darajasida dekodlashni to'xtatish)
     private fun toggleAudioMode() {
         isAudioOnlyMode = !isAudioOnlyMode
         if (isAudioOnlyMode) {
@@ -412,7 +400,6 @@ class MainActivity : AppCompatActivity() {
             isOverlayVisible = true
             hideHandler.removeCallbacks(autoHideRunnable)
 
-            // Videoni DOM dan yashirish va sifatni minimal (144p) ga tushirish orqali trafikni 80% tejash
             webView.evaluateJavascript(
                 """
                 (function() {
@@ -431,7 +418,6 @@ class MainActivity : AppCompatActivity() {
             audioOnlyPlaceholder.visibility = View.GONE
             scheduleAutoHide()
 
-            // Videoni qayta ko'rsatish va sifatni tiklash
             webView.evaluateJavascript(
                 """
                 (function() {
@@ -490,7 +476,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // 5-TUZATISH: Qora fonda ham, oq fonda ham mukammal ko'rinadigan qidiruv modali
     private fun showSearchDialog() {
         val builder = AlertDialog.Builder(this)
         builder.setTitle("🔍 Tezkor qidiruv")
@@ -543,11 +528,9 @@ class MainActivity : AppCompatActivity() {
                     currentUrl = it
                     val title = view?.title ?: "Musiqa oqimi"
                     tvTrackTitle.text = title
-                    // 1-TUZATISH: db.addToHistory chaqiruvi olib tashlandi (kompilyatsiya xatosi bartaraf etildi)
                     updateFavoriteStatus()
                 }
 
-                // Reklamalarni avtomatik o'tkazib yuborish
                 view?.evaluateJavascript(
                     """
                     (function() {
@@ -616,7 +599,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // 4-TUZATISH: Mutlaq vaqt tamg'asi (Timestamp) orqali ishlovchi xatosiz Sleep Timer
     private fun syncSleepTimerState() {
         val prefs = getSharedPreferences("ziyo_prefs", Context.MODE_PRIVATE)
         val targetEndTime = prefs.getLong("sleep_timer_end_timestamp", 0L)
@@ -646,7 +628,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // 6-TUZATISH: App crash xavfisiz xavfsiz Picture-in-Picture rejimi
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !isAudioOnlyMode) {
@@ -658,7 +639,6 @@ class MainActivity : AppCompatActivity() {
                         .build()
                     enterPictureInPictureMode(pipParams)
                 } catch (_: Exception) {
-                    // PiP faollashmasa jim o'tkazib yuboriladi, crash bo'lmaydi
                 }
             }
         }
@@ -672,17 +652,3 @@ class MainActivity : AppCompatActivity() {
         ).toInt()
     }
 }
-```
-
----
-
-### Otkazilgan tekshiruvlar va kiritilgan aniq ozgarishlar:
-
-1. **Kompilyatsiya kafolati:** `AppDatabase` da mavjud bolmagan `addToHistory` chaqiruvi toliq olib tashlandi, endi loyiha xatosiz build boladi.
-2. **Ishonchli Touch System:** `root.setOnTouchListener` orniga `dispatchTouchEvent` qoyildi. Endi foydalanuvchi WebView ustiga bosganda ham overlay 100% ochiladi.
-3. **Muvofiqlashtirilgan Navigatsiya:** `catalogLauncher` olib tashlanib, `startActivity` va `onNewIntent` orqali togridan-togri url almashish ornatildi.
-4. **Mantiqiy Taymer (Timestamp):** Daqiqa sanash `System.currentTimeMillis()` ga boglandi. Ilovaga qayta kirganda vaqt boshidan aylanib qolmaydi, qolgan soniyadan davom etadi.
-5. **UI/Kontrast:** Qidiruv inputining matn rangi tizim rejimlariga mos keladigan `#0F172A` va hint rangi `#94A3B8` ga ozgartirildi.
-6. **PiP Crash Protection:** `PackageManager.FEATURE_PICTURE_IN_PICTURE` orqali tizim tekshiruvi kiritildi (quyi segmentli yoki qollab-quvvatlamaydigan telefonlarda crash bermaydi).
-7. **Android 14+ Predictive Back:** Eskirgan `onBackPressed` olib tashlanib, `OnBackPressedCallback` joriy qilindi.
-8. **Haqiqiy Trafik Tejash:** "Klipsiz" rejimda shunchaki ustini tosib qoymasdan, JavaScript orqali video elementi yashirilib, YouTube sifati majburiy `tiny` (144p) holatiga tushirildi. Bu video renderlash yukini va mobil trafikni keskin tejaydi.
