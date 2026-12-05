@@ -4,7 +4,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
-import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -22,7 +21,6 @@ class CatalogActivity : AppCompatActivity() {
     private lateinit var searchEditText: EditText
     
     private val categoryButtons = mutableMapOf<String, Button>()
-    private val categoryCheckboxes = mutableMapOf<String, CheckBox>()
     
     private var currentCategory = "O'zbek"
     private var isTop50Only = false
@@ -127,8 +125,8 @@ class CatalogActivity : AppCompatActivity() {
         recyclerView.adapter = songAdapter
 
         searchEditText.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before, count) {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 searchQuery = s?.toString()?.trim() ?: ""
                 loadAndFilterSongs()
             }
@@ -211,7 +209,7 @@ class CatalogActivity : AppCompatActivity() {
             val artistTv = TextView(parent.context).apply {
                 id = 102
                 textSize = 14f
-                setTextColor(android.graphics.Color.DARKGRAY)
+                setTextColor(android.graphics.Color.DKGRAY)
             }
             textLayout.addView(artistTv)
             layout.addView(textLayout)

@@ -208,7 +208,6 @@ class MainActivity : AppCompatActivity() {
         topBar.addView(spacer)
 
         val btnSettings = createActionButton("⚙ Sozlamalar") {
-            // Auditor izohi bo'yicha: SettingsActivity mavjudligi ta'minlanishi shart
             try {
                 startActivity(Intent(this, SettingsActivity::class.java))
             } catch (e: Exception) {
@@ -393,7 +392,6 @@ class MainActivity : AppCompatActivity() {
     private fun setupListeners() {
         rootContainer.setOnTouchListener { _, event ->
             if (event.action == MotionEvent.ACTION_DOWN) {
-                // Audio rejim faol bo'lsa, overlay yashirilishining oldi qat'iy olinadi (Auditor talabi)
                 if (isAudioOnlyMode) {
                     return@setOnTouchListener true
                 }
@@ -472,7 +470,6 @@ class MainActivity : AppCompatActivity() {
             btnAudioMode.text = "🎬 Video Rejim"
             btnAudioMode.setTextColor(Color.parseColor("#00E5FF"))
             
-            // Audio rejimda overlay doimiy ochiq qoladi va taymer butunlay o'chiriladi (Auditor talabi)
             showOverlay()
             hideHandler.removeCallbacks(hideRunnable)
         } else {
@@ -526,7 +523,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun hideOverlay(animate: Boolean) {
-        if (isAudioOnlyMode) return // Audio rejimda yashirish qat'iy taqiqlanadi
+        if (isAudioOnlyMode) return
         isOverlayVisible = false
         if (animate) {
             overlayContainer.animate()

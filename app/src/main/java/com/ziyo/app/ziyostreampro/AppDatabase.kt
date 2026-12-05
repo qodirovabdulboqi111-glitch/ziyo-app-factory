@@ -14,7 +14,7 @@ data class Song(
 )
 
 class AppDatabase(context: Context) : SQLiteOpenHelper(
-    context.getDatabasePath("ziyo_stream.db").apply { parentFile?.mkdirs() }.apply { parentFile?.mkdirs() },
+    context, 
     DATABASE_NAME, 
     null, 
     DATABASE_VERSION

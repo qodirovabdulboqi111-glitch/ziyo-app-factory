@@ -1,12 +1,8 @@
 package com.ziyo.app.ziyostreampro
 
-import android.app.AlertDialog
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
-import android.widget.ArrayAdapter
-import android.widget.ListView
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -15,7 +11,6 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.switchmaterial.SwitchMaterial
 import java.io.File
-import java.io.FileOutputStream
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -28,7 +23,86 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_settings)
+        
+        val rootLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+
+        toolbar = MaterialToolbar(this).apply {
+            id = View.generateViewId()
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        rootLayout.addView(toolbar)
+
+        val contentLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.MATCH_PARENT
+            )
+            setPadding(32, 32, 32, 32)
+        }
+
+        themeSwitch = SwitchMaterial(this).apply {
+            id = View.generateViewId()
+            text = "Tungi rejim (Dark Mode)"
+            textSize = 16f
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = 24 }
+        }
+        contentLayout.addView(themeSwitch)
+
+        btnTimer = MaterialButton(this).apply {
+            id = View.generateViewId()
+            text = "Uyqu taymeri (Sleep Timer)"
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = 16 }
+        }
+        contentLayout.addView(btnTimer)
+
+        btnExport = MaterialButton(this).apply {
+            id = View.generateViewId()
+            text = "Ma'lumotlarni eksport qilish"
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = 16 }
+        }
+        contentLayout.addView(btnExport)
+
+        btnClearData = MaterialButton(this).apply {
+            id = View.generateViewId()
+            text = "Ma'lumotlarni tozalash"
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = 16 }
+        }
+        contentLayout.addView(btnClearData)
+
+        btnAbout = MaterialButton(this).apply {
+            id = View.generateViewId()
+            text = "Ilova haqida"
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        contentLayout.addView(btnAbout)
+        rootLayout.addView(contentLayout)
+
+        setContentView(rootLayout)
 
         initViews()
         setupToolbar()
@@ -40,12 +114,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun initViews() {
-        toolbar = findViewById(R.id.toolbarSettings)
-        themeSwitch = findViewById(R.id.themeSwitch)
-        btnTimer = findViewById(R.id.btnTimer)
-        btnExport = findViewById(R.id.btnExport)
-        btnClearData = findViewById(R.id.btnClearData)
-        btnAbout = findViewById(R.id.btnAbout)
+        // All references bound programmatically above
     }
 
     private fun setupToolbar() {
@@ -95,7 +164,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun setupExportData() {
         btnExport.setOnClickListener {
             try {
-                val dbFile = getDatabasePath("ziyo_stream.db").apply { parentFile?.mkdirs() }
+                val dbFile = getDatabasePath("ziyo_stream.db").apply { parentFile?.mkdirs() }.apply { parentFile?.mkdirs() }
                 if (dbFile.exists()) {
                     val exportDir = File(getExternalFilesDir(null), "Backup")
                     if (!exportDir.exists()) exportDir.mkdirs()
@@ -119,7 +188,6 @@ class SettingsActivity : AppCompatActivity() {
                 .setTitle("Ma'lumotlarni tozalash")
                 .setMessage("Barcha kesh va saqlangan ma'lumotlar o'chib ketadi. Davom etasizmi?")
                 .setPositiveButton("Ha") { _, _ ->
-                    // Keshni va bazani tozalash mantiqi
                     val cleared = deleteDatabase("ziyo_stream.db")
                     cacheDir.deleteRecursively()
                     if (cleared) {
