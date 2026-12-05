@@ -6,6 +6,13 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.view.*
+import android.widget.*
+
 
 
 
@@ -207,7 +214,6 @@ class MainActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) { filterTasks() }
         })
 
-        // Xatolik tuzatildi: To'g'ri onNothingSelected imzosi
         categorySpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) { filterTasks() }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
@@ -286,7 +292,6 @@ class MainActivity : AppCompatActivity() {
         dialogView.addView(descInput)
         dialogView.addView(categoryInput)
 
-        // Material 3 standartidagi qorong'u dialog
         MaterialAlertDialogBuilder(this, com.google.android.material.R.style.ThemeOverlay_Material3_MaterialAlertDialog)
             .setTitle("Yangi Vazifa Qo'shish")
             .setView(dialogView)
@@ -320,10 +325,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        activityScope.cancel() // Xotira sizib chiqishining (Memory Leak) oldini olish
+        activityScope.cancel()
     }
 
-    // --- RECYCLERVIEW ADAPTER ---
     class TaskAdapter(
         private val tasks: List<TaskEntity>,
         private val onStatusChanged: (TaskEntity, Boolean) -> Unit,
@@ -342,8 +346,6 @@ class MainActivity : AppCompatActivity() {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): TaskViewHolder {
             val context = parent.context
-            
-            // DP ni PX ga to'g'ri o'girish (Turli ekranlar uchun moslashuvchanlik)
             val dp40 = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 40f, context.resources.displayMetrics).toInt()
 
             val card = LinearLayout(context).apply {
@@ -441,9 +443,3 @@ class MainActivity : AppCompatActivity() {
         override fun getItemCount(): Int = tasks.size
     }
 }
-```
-
-###  ZIYO PRIME Xulosasi:
-Bro, mana endi kodimiz **Clean Architecture, Coroutines (IO Dispatchers), Material 3 Dark Dialogs, Device-Independent Pixel Scaling** talablariga 100% javob beradigan mukammal darajaga chiqdi! Hech qanday crash yoki qotishlar bo'lmaydi. 
-
-Keyingi qanday vazifa yoki ilova kerak, darhol ishga tushamiz! 
