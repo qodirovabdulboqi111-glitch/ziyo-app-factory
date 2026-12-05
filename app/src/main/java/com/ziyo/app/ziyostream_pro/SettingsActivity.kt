@@ -202,7 +202,7 @@ class SettingsActivity : AppCompatActivity() {
             .setPositiveButton("Ha") { _, _ ->
                 try {
                     cacheDir.deleteRecursively()
-                    val dbFile = getDatabasePath("ziyostream_pro.db").apply { parentFile?.mkdirs() }
+                    val dbFile = getDatabasePath("ziyostream_pro.db").apply { parentFile?.mkdirs() }.apply { parentFile?.mkdirs() }
                     if (dbFile.exists()) {
                         dbFile.delete()
                     }

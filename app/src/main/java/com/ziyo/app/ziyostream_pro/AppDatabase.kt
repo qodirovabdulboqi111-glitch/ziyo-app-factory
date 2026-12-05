@@ -6,6 +6,13 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.view.*
+import android.widget.*
+
 
 import android.content.ContentValues
 import android.content.Context
@@ -21,7 +28,7 @@ data class SongItem(
 )
 
 class AppDatabase(context: Context) : SQLiteOpenHelper(
-    context.getDatabasePath("ziyostream_pro.db").apply { parentFile?.mkdirs() }.apply { parentFile?.mkdirs() },
+    context.getDatabasePath("ziyostream_pro.db").apply { parentFile?.mkdirs() }.apply { parentFile?.mkdirs() }.apply { parentFile?.mkdirs() },
     DATABASE_NAME,
     null,
     DATABASE_VERSION
