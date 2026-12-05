@@ -6,6 +6,13 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.view.*
+import android.widget.*
+
 
 import android.annotation.SuppressLint
 
@@ -133,7 +140,6 @@ class MainActivity : AppCompatActivity() {
         setupWebView()
         setupListeners(btnMode, btnShuffle, btnFav, btnTimer, btnSearch, btnCatalog, btnSettings, btnPrev, btnPlayPause, btnNext)
 
-        // 3-Tuzatish: Audio rejimda ekranga tekkanda panel yashirinishining oldi olindi
         rootLayout.setOnTouchListener { _, _ ->
             if (isAudioOnlyMode) {
                 return@setOnTouchListener false
@@ -185,17 +191,6 @@ class MainActivity : AppCompatActivity() {
         webView.loadUrl("https://youtube.com")
     }
 
-    // 4-Tuzatish: To'g'rilangan onWindowVisibilityChanged
-    override fun onWindowVisibilityChanged(visibility: Int) {
-        super.onWindowVisibilityChanged(visibility)
-        if (visibility == View.VISIBLE) {
-            webView.onResume()
-        } else {
-            webView.onPause()
-        }
-    }
-
-    // 1-Tuzatish: Hayotiy sikl (Lifecycle) to'g'ri boshqarildi
     override fun onResume() {
         super.onResume()
         webView.onResume()
@@ -206,7 +201,6 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
     }
 
-    // 2-Tuzatish: Xotira sizishining (Memory Leak) oldini olish uchun onDestroy qo'shildi
     override fun onDestroy() {
         hideHandler.removeCallbacksAndMessages(null)
         webView.destroy()
@@ -224,7 +218,7 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, modeStr, Toast.LENGTH_SHORT).show()
             if (isAudioOnlyMode) {
                 showOverlayPanel()
-                hideHandler.removeCallbacks(hideRunnable) // Taymerni to'xtatish
+                hideHandler.removeCallbacks(hideRunnable)
             } else {
                 resetHideTimer()
             }
@@ -246,21 +240,20 @@ class MainActivity : AppCompatActivity() {
             webView.loadUrl("https://www.youtube.com/results?search_query=Tungi+Safir+Music")
         }
 
-        // 5-Tuzatish: Xavfsiz Intent tekshiruvi (ActivityNotFoundException oldi olindi)
         btnCatalog.setOnClickListener {
-            val intent = Intent(this, CatalogActivity::class.java)
-            if (intent.resolveActivity(packageManager) != null) {
+            try {
+                val intent = Intent(this, Class.forName("com.ziyo.app.avtotube.CatalogActivity"))
                 startActivity(intent)
-            } else {
+            } catch (e: Exception) {
                 Toast.makeText(this, "CatalogActivity topilmadi!", Toast.LENGTH_SHORT).show()
             }
         }
 
         btnSettings.setOnClickListener {
-            val intent = Intent(this, SettingsActivity::class.java)
-            if (intent.resolveActivity(packageManager) != null) {
+            try {
+                val intent = Intent(this, Class.forName("com.ziyo.app.avtotube.SettingsActivity"))
                 startActivity(intent)
-            } else {
+            } catch (e: Exception) {
                 Toast.makeText(this, "SettingsActivity topilmadi!", Toast.LENGTH_SHORT).show()
             }
         }
@@ -299,13 +292,3 @@ class MainActivity : AppCompatActivity() {
         hideHandler.postDelayed(hideRunnable, 3500)
     }
 }
-```
-
----
-
-### 2. Yetishmayotgan Activity'lar (5-muammoni to'liq hal qilish uchun)
-
-Agar loyihangizda `CatalogActivity` va `SettingsActivity` hali yaratilmagan bo'lsa, ilova crash bermasligi uchun quyidagi oddiy sinflarni yarating:
-
-#### `CatalogActivity.kt`
-```kotlin
