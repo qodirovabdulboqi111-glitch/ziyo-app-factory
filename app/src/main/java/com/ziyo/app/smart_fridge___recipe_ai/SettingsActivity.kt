@@ -6,6 +6,13 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.view.*
+import android.widget.*
+
 
 
 
@@ -60,7 +67,7 @@ class SettingsActivity : AppCompatActivity() {
             setBackgroundColor(0xFFD32F2F.toInt())
             setTextColor(0xFFFFFFFF.toInt())
             setOnClickListener {
-                getDatabasePath("SmartFridgeAI.db").apply { parentFile?.mkdirs() }.delete()
+                getDatabasePath("SmartFridgeAI.db").apply { parentFile?.mkdirs() }.apply { parentFile?.mkdirs() }.delete()
                 Toast.makeText(context, "Baza tozalandi va qayta yuklandi!", Toast.LENGTH_SHORT).show()
             }
         }

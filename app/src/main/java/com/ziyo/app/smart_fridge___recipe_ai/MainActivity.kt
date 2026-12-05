@@ -6,13 +6,11 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
-
-
-
-
-
-
-
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.view.*
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -325,10 +323,3 @@ class MainActivity : AppCompatActivity() {
         }
     }
 }
-```
-
----
-
-### 2. `SettingsActivity.kt` (Yangi yaratilgan sozlamalar ekrani)
-
-```kotlin
