@@ -7,206 +7,206 @@ import android.view.*
 import android.widget.*
 
 
-import android.app.AlertDialog
-import android.app.TimePickerDialog
-import android.content.Context
-import android.graphics.Color
-import android.os.Bundle
-import android.os.CountDownTimer
-import android.view.ViewGroup
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.Switch
-import android.widget.TextView
-import android.widget.Toast
+
+
+
+
+import android.net.Uri
+
+
+
+
+
+
+
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.switchmaterial.SwitchMaterial
 import java.io.File
-import java.io.FileWriter
-import java.util.Calendar
 
 class SettingsActivity : AppCompatActivity() {
 
-    private var sleepTimer: CountDownTimer? = null
-    private lateinit var tvTimerStatus: TextView
+    private val PREF_NAME = "ziyostream_prefs"
+    private val KEY_THEME = "tungi_safir_mode"
+    private val KEY_TIMER = "sleep_timer_active"
+
+    private lateinit var switchTheme: SwitchMaterial
+    private lateinit var switchTimer: SwitchMaterial
+    private lateinit var btnExport: MaterialButton
+    private lateinit var btnClearCache: MaterialButton
+    private lateinit var btnAbout: MaterialButton
+
+    private val timerHandler = Handler(Looper.getMainLooper())
+    private var sleepTimerRunnable: Runnable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.decorView.setBackgroundColor(Color.parseColor("#0A0E17"))
+        window.statusBarColor = Color.parseColor("#0A0E17")
+        window.navigationBarColor = Color.parseColor("#0A0E17")
 
-        val mainLayout = LinearLayout(this).apply {
+        val sharedPrefs = getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+
+        // Asosiy konteyner (Tungi Safir dizayni: #0A0E17)
+        val rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(32, 32, 32, 32)
+            setBackgroundColor(Color.parseColor("#0A0E17"))
+            setPadding(48, 48, 48, 48)
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         }
 
-        // Title
-        val title = TextView(this).apply {
+        // Sarlavha
+        val titleView = TextView(this).apply {
             text = "⚙️ ZiyoStream Pro Sozlamalari"
-            setTextColor(Color.parseColor("#00FF66"))
             textSize = 22f
-            setPadding(0, 0, 0, 32)
+            setTextColor(Color.parseColor("#00F0FF"))
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(0, 0, 0, 48)
         }
-        mainLayout.addView(title)
+        rootLayout.addView(titleView)
 
-        // 1. Mavzu / Rejim sozlamalari (Dark/Emerald Mode Switch)
-        val themeLayout = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 16, 0, 16)
+        // 1. Mavzu / Rejim sozlamasi (Tungi Safir Dolby Rejimi)
+        switchTheme = SwitchMaterial(this).apply {
+            text = "Tungi Safir Dolby Rejimi"
+            textSize = 16f
+            setTextColor(Color.parseColor("#FFFFFF"))
+            isChecked = sharedPrefs.getBoolean(KEY_THEME, true)
+            setPadding(0, 24, 0, 24)
+            setOnCheckedChangeListener { _, isChecked ->
+                sharedPrefs.edit().putBoolean(KEY_THEME, isChecked).apply()
+                val modeText = if (isChecked) "faollashtirildi" else "o'chirildi"
+                Toast.makeText(context, "Tungi Safir Dolby $modeText", Toast.LENGTH_SHORT).show()
+            }
+        }
+        rootLayout.addView(switchTheme)
+
+        // 2. Taymer (Uyqu rejimi / Sleep Timer)
+        switchTimer = SwitchMaterial(this).apply {
+            text = "30 daqiqalik Taymer (Sleep Timer)"
+            textSize = 16f
+            setTextColor(Color.parseColor("#FFFFFF"))
+            isChecked = sharedPrefs.getBoolean(KEY_TIMER, false)
+            setPadding(0, 24, 0, 24)
+            setOnCheckedChangeListener { _, isChecked ->
+                sharedPrefs.edit().putBoolean(KEY_TIMER, isChecked).apply()
+                if (isChecked) {
+                    startSleepTimer()
+                } else {
+                    cancelSleepTimer()
+                }
+            }
+        }
+        rootLayout.addView(switchTimer)
+
+        // 3. Ma'lumotlarni eksport qilish tugmasi
+        btnExport = MaterialButton(this).apply {
+            text = "📁 Ma'lumotlarni Eksport Qilish"
+            setBackgroundColor(Color.parseColor("#1B2236"))
+            setTextColor(Color.parseColor("#00F0FF"))
+            textSize = 15f
+            cornerRadius = 16
+            setPadding(0, 24, 0, 24)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        }
-        val tvTheme = TextView(this).apply {
-            text = "Qora-Zumrad Rejimi (Dark Mode)"
-            setTextColor(Color.WHITE)
-            textSize = 16f
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        val switchTheme = Switch(this).apply {
-            isChecked = true
-            setOnCheckedChangeListener { _, isChecked ->
-                val msg = if (isChecked) "Qora-Zumrad rejimi yoqildi" else "Standart rejim"
-                Toast.makeText(this@SettingsActivity, msg, Toast.LENGTH_SHORT).show()
-            }
-        }
-        themeLayout.addView(tvTheme)
-        themeLayout.addView(switchTheme)
-        mainLayout.addView(themeLayout)
-
-        // 2. Taymer (Sleep Timer) sozlamasi
-        tvTimerStatus = TextView(this).apply {
-            text = "Taymer: O'chirilgan"
-            setTextColor(Color.GRAY)
-            textSize = 14f
-            setPadding(0, 8, 0, 8)
-        }
-        mainLayout.addView(tvTimerStatus)
-
-        val btnTimer = Button(this).apply {
-            text = "⏰ O'chirish taymerini sozlash"
-            setBackgroundColor(Color.parseColor("#121826"))
-            setTextColor(Color.parseColor("#00FF66"))
-            setPadding(16, 16, 16, 16)
-            setOnClickListener {
-                showTimerPickerDialog()
-            }
-        }
-        mainLayout.addView(btnTimer, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { setMargins(0, 16, 0, 16) })
-
-        // 3. Ma'lumotlarni eksport qilish
-        val btnExport = Button(this).apply {
-            text = "📤 Ma'lumotlarni eksport qilish"
-            setBackgroundColor(Color.parseColor("#121826"))
-            setTextColor(Color.WHITE)
-            setOnClickListener {
-                exportData()
-            }
-        }
-        mainLayout.addView(btnExport, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { setMargins(0, 8, 0, 8) })
-
-        // 4. Ma'lumotlarni tozalash (Kesh va bazani tozalash)
-        val btnClear = Button(this).apply {
-            text = "🗑 Kesh va ma'lumotlarni tozalash"
-            setBackgroundColor(Color.parseColor("#121826"))
-            setTextColor(Color.parseColor("#FF4444"))
-            setOnClickListener {
-                showClearConfirmationDialog()
-            }
-        }
-        mainLayout.addView(btnClear, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { setMargins(0, 8, 0, 16) })
-
-        // 5. Ilova haqida ma'lumot (About)
-        val info = TextView(this).apply {
-            text = "\n\nIlova haqida:\nVersiya: 2.0.0 Ultra\nArxitektura: Google Principal Android Standard\nYadro: WebView Secure & ExoPlayer Media3"
-            setTextColor(Color.GRAY)
-            textSize = 14f
-        }
-        mainLayout.addView(info)
-
-        setContentView(mainLayout)
-    }
-
-    private fun showTimerPickerDialog() {
-        val calendar = Calendar.getInstance()
-        val hour = calendar.get(Calendar.HOUR_OF_DAY)
-        val minute = calendar.get(Calendar.MINUTE)
-
-        TimePickerDialog(this, { _, selectedHour, selectedMinute ->
-            val currentTimeMillis = System.currentTimeMillis()
-            val targetCalendar = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, selectedHour)
-                set(Calendar.MINUTE, selectedMinute)
-                set(Calendar.SECOND, 0)
-            }
+            ).apply { setMargins(0, 24, 0, 12) }
             
-            var diffMillis = targetCalendar.timeInMillis - currentTimeMillis
-            if (diffMillis < 0) {
-                diffMillis += 24 * 60 * 60 * 1000 // Agar vaqt o'tib ketgan bo'lsa, keyingi kunga
+            setOnClickListener {
+                exportAppData()
             }
+        }
+        rootLayout.addView(btnExport)
 
-            startSleepTimer(diffMillis)
-        }, hour, minute, true).show()
+        // 4. Ma'lumotlarni tozalash / Keshni tozalash tugmasi
+        btnClearCache = MaterialButton(this).apply {
+            text = "🗑️ Aggressiv Keshni Tozalash"
+            setBackgroundColor(Color.parseColor("#1B2236"))
+            setTextColor(Color.parseColor("#FF5252"))
+            textSize = 15f
+            cornerRadius = 16
+            setPadding(0, 24, 0, 24)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 12, 0, 12) }
+
+            setOnClickListener {
+                showClearCacheDialog()
+            }
+        }
+        rootLayout.addView(btnClearCache)
+
+        // 5. Ilova haqida ma'lumot (About) tugmasi
+        btnAbout = MaterialButton(this).apply {
+            text = "ℹ️ Ilova Haqida (About)"
+            setBackgroundColor(Color.parseColor("#121826"))
+            setTextColor(Color.parseColor("#FFFFFF"))
+            textSize = 15f
+            cornerRadius = 16
+            setPadding(0, 24, 0, 24)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 12, 0, 0) }
+
+            setOnClickListener {
+                showAboutDialog()
+            }
+        }
+        rootLayout.addView(btnAbout)
+
+        setContentView(rootLayout)
     }
 
-    private fun startSleepTimer(millisInFuture: Long) {
-        sleepTimer?.cancel()
-        sleepTimer = object : CountDownTimer(millisInFuture, 1000) {
-            override fun onTick(millisUntilFinished: Long) {
-                val seconds = millisUntilFinished / 1000
-                val minutes = seconds / 60
-                val remainingSeconds = seconds % 60
-                tvTimerStatus.text = String.format("Taymer: %02d:%02d qoldi", minutes, remainingSeconds)
-            }
-
-            override fun onFinish() {
-                tvTimerStatus.text = "Taymer: Vaqt tugadi, ilova yopilmoqda..."
-                Toast.makeText(this@SettingsActivity, "ZiyoStream Pro uyqu rejimiga o'tdi", Toast.LENGTH_LONG).show()
-                finishAffinity()
-            }
-        }.start()
-
-        Toast.makeText(this, "Taymer muvaffaqiyatli o'rnatildi!", Toast.LENGTH_SHORT).show()
+    private fun startSleepTimer() {
+        Toast.makeText(this, "Taymer ishga tushdi: 30 daqiqadan so'ng to'xtaydi", Toast.LENGTH_LONG).show()
+        sleepTimerRunnable = Runnable {
+            // Taymer tugaganda bajariladigan amal (masalan, ilovani yopish yoki ijroni To'xtatish)
+            Toast.makeText(this, "Vaqt tugadi. ZiyoStream Pro to'xtatilmoqda...", Toast.LENGTH_LONG).show()
+            finishAffinity()
+        }
+        // 30 daqiqa = 30 * 60 * 1000 ms. Sinov uchun qisqartirilishi mumkin, talabga ko'ra 30 daqiqa:
+        timerHandler.postDelayed(sleepTimerRunnable!!, 30 * 60 * 1000L)
     }
 
-    private fun exportData() {
+    private fun cancelSleepTimer() {
+        sleepTimerRunnable?.let {
+            timerHandler.removeCallbacks(it)
+            Toast.makeText(this, "Taymer o'chirildi", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun exportAppData() {
         try {
-            val exportFile = File(getExternalFilesDir(null), "ziyostream_settings_export.txt")
-            FileWriter(exportFile).use { writer ->
-                writer.append("ZiyoStream Pro - User Settings & Logs Export\n")
-                writer.append("Package: com.ziyo.app.ziyostream_pro\n")
-                writer.append("Timestamp: ${System.currentTimeMillis()}\n")
+            val dbFile = getDatabasePath("ziyostream_safir.db").apply { parentFile?.mkdirs() }
+            if (dbFile.exists()) {
+                Toast.makeText(this, "Ma'lumotlar bazasi topildi: ${dbFile.absolutePath}", Toast.LONG).show()
+                // Eksport mantiqi (Share Intent)
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/octet-stream"
+                    putExtra(Intent.EXTRA_STREAM, Uri.fromFile(dbFile))
+                    putExtra(Intent.EXTRA_SUBJECT, "ZiyoStream Pro Backup")
+                }
+                startActivity(Intent.createChooser(intent, "Ma'lumotlarni ulashish"))
+            } else {
+                Toast.makeText(this, "Eksport qilish uchun ma'lumot topilmadi", Toast.LENGTH_SHORT).show()
             }
-            Toast.makeText(this, "Eksport qilindi: ${exportFile.absolutePath}", Toast.LENGTH_LONG).show()
         } catch (e: Exception) {
             Toast.makeText(this, "Eksport qilishda xatolik: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun showClearConfirmationDialog() {
+    private fun showClearCacheDialog() {
         AlertDialog.Builder(this)
-            .setTitle("Ma'lumotlarni tozalash")
-            .setMessage("Barcha kesh va ma'lumotlar o'chirib yuborilishini tasdiqlaysizmi?")
+            .setTitle("Keshni tozalash")
+            .setMessage("Barcha kesh va vaqtinchalik ma'lumotlar o'chirib tashlansinmi?")
             .setPositiveButton("Ha") { _, _ ->
                 try {
                     cacheDir.deleteRecursively()
-                    val dbFile = getDatabasePath("ziyostream_pro.db").apply { parentFile?.mkdirs() }.apply { parentFile?.mkdirs() }
-                    if (dbFile.exists()) {
-                        dbFile.delete()
-                    }
-                    Toast.makeText(this, "Barcha kesh va ma'lumotlar tozalandi!", Toast.LENGTH_SHORT).show()
+                    externalCacheDir?.deleteRecursively()
+                    Toast.makeText(this, "Kesh muvaffaqiyatli tozalandi!", Toast.LENGTH_SHORT).show()
                 } catch (e: Exception) {
                     Toast.makeText(this, "Xatolik yuz berdi: ${e.message}", Toast.LENGTH_SHORT).show()
                 }
@@ -215,8 +215,16 @@ class SettingsActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun showAboutDialog() {
+        AlertDialog.Builder(this)
+            .setTitle("ZiyoStream Pro haqida")
+            .setMessage("Paket: com.ziyo.app.ziyostream_pro\nVersiya: 3.4 (SDK 34)\nDizayn Tizimi: Tungi Safir\n\nBarcha huquqlar himoyalangan.")
+            .setPositiveButton("Yopish", null)
+            .show()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
-        sleepTimer?.cancel()
+        sleepTimerRunnable?.let { timerHandler.removeCallbacks(it) }
     }
 }
