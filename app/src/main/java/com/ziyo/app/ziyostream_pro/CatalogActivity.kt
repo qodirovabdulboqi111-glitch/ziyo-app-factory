@@ -6,327 +6,440 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
-import android.app.*
-import android.content.*
-import android.graphics.*
-import android.os.*
-import android.view.*
-import android.widget.*
-
-import android.app.*
-import android.content.*
-import android.graphics.*
-import android.os.*
-import android.view.*
-import android.widget.*
-
 
 import android.app.Activity
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.*
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.tabs.TabLayout
 
 class CatalogActivity : AppCompatActivity() {
 
     private lateinit var db: AppDatabase
-    private val categories = listOf("O'zbek", "Xorij", "Turk", "Rus", "Sevimlilar")
-    private var currentCategory = "O'zbek"
+    private lateinit var recyclerView: RecyclerView
+    private lateinit var tabLayout: TabLayout
+    private lateinit var searchEditText: EditText
+    private lateinit var emptyTextView: TextView
+    private lateinit var adapter: SongCatalogAdapter
 
-    private lateinit var categoryContainer: LinearLayout
-    private lateinit var artistsScrollLayout: HorizontalScrollView
-    private lateinit var artistsContainer: LinearLayout
-    private lateinit var songsRecyclerView: RecyclerView
-    private lateinit var emptyView: TextView
-
-    private val selectedArtists = mutableSetOf<String>()
-    private var songsList = mutableListOf<SongItem>()
-    private lateinit var adapter: SongsAdapter
+    private var currentCategory: String = AppDatabase.CAT_UZB
+    private var allCategorySongs: MutableList<SongItem> = mutableListOf()
+    private var displayedSongs: MutableList<SongItem> = mutableListOf()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        db = AppDatabase.getInstance(this)
+        window.decorView.setBackgroundColor(Color.parseColor("#0A0E17"))
 
-        val root = LinearLayout(this).apply {
+        db = AppDatabase(this)
+
+        val rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#0A0E17"))
-            setPadding(16, 24, 16, 16)
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         }
 
+        // 1. Sarlavha Paneli (Header Toolbar)
         val headerLayout = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, 16)
+            setPadding(dpToPx(16), dpToPx(14), dpToPx(16), dpToPx(12))
+            setBackgroundColor(Color.parseColor("#121826"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
         }
+
+        val backButton = TextView(this).apply {
+            text = "←"
+            textSize = 24f
+            setTextColor(Color.parseColor("#00FF66"))
+            setPadding(0, 0, dpToPx(16), 0)
+            setOnClickListener {
+                setResult(Activity.RESULT_CANCELED)
+                finish()
+            }
+        }
+        headerLayout.addView(backButton)
 
         val titleView = TextView(this).apply {
-            text = "Katalog & Top 50"
-            setTextColor(Color.parseColor("#F8FAFC"))
-            textSize = 22f
-            paint.isFakeBoldText = true
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-
-        val closeBtn = MaterialButton(this).apply {
-            text = "✕"
-            textSize = 16f
-            setTextColor(Color.parseColor("#94A3B8"))
-            setBackgroundColor(Color.parseColor("#131B2E"))
-            cornerRadius = 30
-            setOnClickListener { finish() }
+            text = "ZiyoStream Musiqa Katalogi"
+            textSize = 18f
+            setTextColor(Color.WHITE)
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         headerLayout.addView(titleView)
-        headerLayout.addView(closeBtn)
-        root.addView(headerLayout)
 
-        val catScroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
+        val countBadge = TextView(this).apply {
+            text = "Top 50"
+            textSize = 12f
+            setTextColor(Color.BLACK)
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#00FF66"))
+                cornerRadius = dpToPx(12).toFloat()
+            }
+        }
+        headerLayout.addView(countBadge)
+        rootLayout.addView(headerLayout)
+
+        // 2. Qidiruv Satri (Search Bar)
+        val searchContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dpToPx(16), dpToPx(10), dpToPx(16), dpToPx(6))
             layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        searchEditText = EditText(this).apply {
+            hint = "🔍 Qo'shiq yoki ijrochini qidirish..."
+            setHintTextColor(Color.parseColor("#6B7280"))
+            setTextColor(Color.WHITE)
+            textSize = 14f
+            setPadding(dpToPx(16), dpToPx(10), dpToPx(16), dpToPx(10))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#161F30"))
+                cornerRadius = dpToPx(10).toFloat()
+                setStroke(dpToPx(1), Color.parseColor("#233047"))
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        searchContainer.addView(searchEditText)
+        rootLayout.addView(searchContainer)
+
+        // 3. Bo'lim Tablari (Tabs)
+        tabLayout = TabLayout(this).apply {
+            tabMode = TabLayout.MODE_SCROLLABLE
+            setBackgroundColor(Color.parseColor("#121826"))
+            setTabTextColors(Color.parseColor("#9CA3AF"), Color.parseColor("#00FF66"))
+            setSelectedTabIndicatorColor(Color.parseColor("#00FF66"))
+            setSelectedTabIndicatorHeight(dpToPx(3))
+            layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = 16 }
+            )
+
+            addTab(newTab().setText(AppDatabase.CAT_UZB))
+            addTab(newTab().setText(AppDatabase.CAT_FOREIGN))
+            addTab(newTab().setText(AppDatabase.CAT_TURK))
+            addTab(newTab().setText(AppDatabase.CAT_RUS))
+            addTab(newTab().setText(AppDatabase.CAT_FAV))
+            addTab(newTab().setText(AppDatabase.CAT_HISTORY))
         }
-        categoryContainer = LinearLayout(this).apply {
+        rootLayout.addView(tabLayout)
+
+        // 4. Boshqaruv Tugmalari (Shuffle)
+        val actionBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
+            setPadding(dpToPx(16), dpToPx(8), dpToPx(16), dpToPx(8))
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
         }
-        catScroll.addView(categoryContainer)
-        root.addView(catScroll)
 
         val shuffleBtn = MaterialButton(this).apply {
-            text = "🔀 Aralashtirib Ijro Etish"
+            text = "🔀 Aralashtirib tinglash"
+            textSize = 13f
+            setBackgroundColor(Color.parseColor("#00FF66"))
             setTextColor(Color.parseColor("#0A0E17"))
-            setBackgroundColor(Color.parseColor("#38BDF8"))
-            textSize = 15f
-            paint.isFakeBoldText = true
-            cornerRadius = 16
+            cornerRadius = dpToPx(8)
+            setPadding(dpToPx(14), dpToPx(8), dpToPx(14), dpToPx(8))
             layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = 16 }
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
             setOnClickListener {
-                if (songsList.isNotEmpty()) {
-                    val shuffled = songsList.shuffled().first()
-                    returnSongResult(shuffled.title, shuffled.artist)
+                if (displayedSongs.isNotEmpty()) {
+                    displayedSongs.shuffle()
+                    adapter.notifyDataSetChanged()
+                    Toast.makeText(this@CatalogActivity, "Treklar aralashtirildi!", Toast.LENGTH_SHORT).show()
                 }
             }
         }
-        root.addView(shuffleBtn)
+        actionBar.addView(shuffleBtn)
+        rootLayout.addView(actionBar)
 
-        artistsScrollLayout = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
+        // 5. Asosiy Ro'yxat Qismi (RecyclerView va Empty View)
+        val contentFrame = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = 16 }
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
         }
-        artistsContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
-        artistsScrollLayout.addView(artistsContainer)
-        root.addView(artistsScrollLayout)
 
-        emptyView = TextView(this).apply {
-            text = "Qo'shiqlar mavjud emas"
-            setTextColor(Color.parseColor("#64748B"))
+        recyclerView = RecyclerView(this).apply {
+            layoutManager = LinearLayoutManager(this@CatalogActivity)
+            setHasFixedSize(true)
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+        contentFrame.addView(recyclerView)
+
+        emptyTextView = TextView(this).apply {
+            text = "Hech qanday trek topilmadi"
+            setTextColor(Color.parseColor("#6B7280"))
             textSize = 16f
             gravity = Gravity.CENTER
             visibility = View.GONE
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                0,
-                1f
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
             )
         }
-        root.addView(emptyView)
+        contentFrame.addView(emptyTextView)
 
-        songsRecyclerView = RecyclerView(this).apply {
-            layoutManager = LinearLayoutManager(this@CatalogActivity)
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                0,
-                1f
-            )
-        }
-        adapter = SongsAdapter(
-            songs = songsList,
-            onItemClick = { song ->
-                returnSongResult(song.title, song.artist)
+        rootLayout.addView(contentFrame)
+        setContentView(rootLayout)
+
+        setupAdapter()
+        setupListeners()
+        loadSongsForCategory(currentCategory)
+    }
+
+    private fun setupAdapter() {
+        adapter = SongCatalogAdapter(
+            songs = displayedSongs,
+            onSongSelected = { song ->
+                db.addToHistory(song.id, song.title, song.artist)
+                val resultIntent = Intent().apply {
+                    putExtra("selected", "${song.artist} - ${song.title}")
+                    putExtra("song_title", song.title)
+                    putExtra("song_artist", song.artist)
+                    putExtra("song_id", song.id)
+                    putExtra("song_category", song.category)
+                }
+                setResult(Activity.RESULT_OK, resultIntent)
+                finish()
             },
-            onFavClick = { song ->
-                val newStatus = db.toggleFavorite(song.id)
-                song.isFavorite = newStatus
-                if (currentCategory == "Sevimlilar" && !newStatus) {
-                    loadData()
-                } else {
-                    adapter.notifyDataSetChanged()
+            onFavoriteToggled = { song, isFav ->
+                db.updateFavorite(song.id, isFav)
+                if (currentCategory == AppDatabase.CAT_FAV && !isFav) {
+                    loadSongsForCategory(currentCategory)
                 }
             }
         )
-        songsRecyclerView.adapter = adapter
-        root.addView(songsRecyclerView)
-
-        setContentView(root)
-        renderCategories()
-        loadData()
+        recyclerView.adapter = adapter
     }
 
-    private fun renderCategories() {
-        categoryContainer.removeAllViews()
-        categories.forEach { cat ->
-            val isSelected = cat == currentCategory
-            val btn = MaterialButton(this).apply {
-                text = cat
-                textSize = 13f
-                cornerRadius = 24
-                setTextColor(Color.parseColor(if (isSelected) "#0A0E17" else "#94A3B8"))
-                setBackgroundColor(Color.parseColor(if (isSelected) "#38BDF8" else "#131B2E"))
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { rightMargin = 12 }
-                setOnClickListener {
-                    currentCategory = cat
-                    selectedArtists.clear()
-                    renderCategories()
-                    loadData()
+    private fun setupListeners() {
+        val categories = listOf(
+            AppDatabase.CAT_UZB,
+            AppDatabase.CAT_FOREIGN,
+            AppDatabase.CAT_TURK,
+            AppDatabase.CAT_RUS,
+            AppDatabase.CAT_FAV,
+            AppDatabase.CAT_HISTORY
+        )
+
+        tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) {
+                if (tab.position in categories.indices) {
+                    currentCategory = categories[tab.position]
+                    searchEditText.text?.clear()
+                    loadSongsForCategory(currentCategory)
                 }
             }
-            categoryContainer.addView(btn)
-        }
+
+            override fun onTabUnselected(tab: TabLayout.Tab?) {}
+            override fun onTabReselected(tab: TabLayout.Tab?) {
+                if (tab != null && tab.position in categories.indices) {
+                    loadSongsForCategory(categories[tab.position])
+                }
+            }
+        })
+
+        searchEditText.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                filterSongs(s.toString())
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
     }
 
-    private fun loadData() {
-        if (currentCategory == "Sevimlilar") {
-            artistsScrollLayout.visibility = View.GONE
-        } else {
-            artistsScrollLayout.visibility = View.VISIBLE
-            loadArtists()
-        }
+    private fun loadSongsForCategory(category: String) {
+        allCategorySongs.clear()
+        allCategorySongs.addAll(db.getSongsByCategory(category))
+        filterSongs(searchEditText.text?.toString() ?: "")
+    }
 
-        songsList.clear()
-        songsList.addAll(db.getSongs(currentCategory, selectedArtists.toList()))
+    private fun filterSongs(query: String) {
+        val trimmed = query.trim().lowercase()
+        displayedSongs.clear()
+        if (trimmed.isEmpty()) {
+            displayedSongs.addAll(allCategorySongs)
+        } else {
+            for (song in allCategorySongs) {
+                if (song.title.lowercase().contains(trimmed) || song.artist.lowercase().contains(trimmed)) {
+                    displayedSongs.add(song)
+                }
+            }
+        }
         adapter.notifyDataSetChanged()
+        updateEmptyState()
+    }
 
-        if (songsList.isEmpty()) {
-            emptyView.visibility = View.VISIBLE
-            songsRecyclerView.visibility = View.GONE
+    private fun updateEmptyState() {
+        if (displayedSongs.isEmpty()) {
+            emptyTextView.visibility = View.VISIBLE
+            recyclerView.visibility = View.GONE
         } else {
-            emptyView.visibility = View.GONE
-            songsRecyclerView.visibility = View.VISIBLE
+            emptyTextView.visibility = View.GONE
+            recyclerView.visibility = View.VISIBLE
         }
     }
 
-    private fun loadArtists() {
-        artistsContainer.removeAllViews()
-        val artists = db.getArtistsByCategory(currentCategory)
-
-        artists.forEach { artist ->
-            val cb = CheckBox(this).apply {
-                text = artist.name
-                setTextColor(Color.parseColor("#E2E8F0"))
-                isChecked = selectedArtists.contains(artist.name)
-                buttonTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#38BDF8"))
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { rightMargin = 16 }
-                setOnCheckedChangeListener { _, isChecked ->
-                    if (isChecked) {
-                        selectedArtists.add(artist.name)
-                    } else {
-                        selectedArtists.remove(artist.name)
-                    }
-                    songsList.clear()
-                    songsList.addAll(db.getSongs(currentCategory, selectedArtists.toList()))
-                    adapter.notifyDataSetChanged()
-                }
-            }
-            artistsContainer.addView(cb)
-        }
+    private fun dpToPx(dp: Int): Int {
+        return TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            dp.toFloat(),
+            resources.displayMetrics
+        ).toInt()
     }
 
-    private fun returnSongResult(title: String, artist: String) {
-        val resultIntent = Intent().apply {
-            putExtra("selected", "$artist - $title")
-        }
-        setResult(Activity.RESULT_OK, resultIntent)
-        finish()
-    }
-
-    private class SongsAdapter(
+    class SongCatalogAdapter(
         private val songs: List<SongItem>,
-        private val onItemClick: (SongItem) -> Unit,
-        private val onFavClick: (SongItem) -> Unit
-    ) : RecyclerView.Adapter<SongsAdapter.ViewHolder>() {
+        private val onSongSelected: (SongItem) -> Unit,
+        private val onFavoriteToggled: (SongItem, Boolean) -> Unit
+    ) : RecyclerView.Adapter<SongCatalogAdapter.SongViewHolder>() {
 
-        class ViewHolder(val view: View, val titleTv: TextView, val artistTv: TextView, val favBtn: TextView) :
-            RecyclerView.ViewHolder(view)
+        class SongViewHolder(
+            val rootView: LinearLayout,
+            val indexTv: TextView,
+            val titleTv: TextView,
+            val artistTv: TextView,
+            val favCheckBox: CheckBox
+        ) : RecyclerView.ViewHolder(rootView)
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-            val card = LinearLayout(parent.context).apply {
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SongViewHolder {
+            val context = parent.context
+            val density = context.resources.displayMetrics.density
+            fun dp(value: Int): Int = (value * density).toInt()
+
+            val rowLayout = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(20, 16, 20, 16)
-                layoutParams = ViewGroup.MarginLayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = 10 }
+                setPadding(dp(16), dp(10), dp(16), dp(10))
                 background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#131B2E"))
-                    cornerRadius = 14f
+                    setColor(Color.parseColor("#121826"))
+                    cornerRadius = dp(8).toFloat()
+                }
+                layoutParams = RecyclerView.LayoutParams(
+                    RecyclerView.LayoutParams.MATCH_PARENT,
+                    RecyclerView.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    setMargins(dp(12), dp(4), dp(12), dp(4))
                 }
             }
 
-            val textContainer = LinearLayout(parent.context).apply {
+            val indexView = TextView(context).apply {
+                textSize = 14f
+                setTextColor(Color.parseColor("#00FF66"))
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                setPadding(0, 0, dp(12), 0)
+                layoutParams = LinearLayout.LayoutParams(dp(36), LinearLayout.LayoutParams.WRAP_CONTENT)
+            }
+            rowLayout.addView(indexView)
+
+            val textContainer = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
 
-            val titleTv = TextView(parent.context).apply {
+            val titleView = TextView(context).apply {
                 textSize = 15f
-                paint.isFakeBoldText = true
-                setTextColor(Color.parseColor("#F8FAFC"))
+                setTextColor(Color.WHITE)
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
             }
+            textContainer.addView(titleView)
 
-            val artistTv = TextView(parent.context).apply {
+            val artistView = TextView(context).apply {
                 textSize = 13f
-                setTextColor(Color.parseColor("#94A3B8"))
+                setTextColor(Color.parseColor("#9CA3AF"))
+                setPadding(0, dp(2), 0, 0)
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
             }
+            textContainer.addView(artistView)
 
-            textContainer.addView(titleTv)
-            textContainer.addView(artistTv)
+            rowLayout.addView(textContainer)
 
-            val favBtn = TextView(parent.context).apply {
-                textSize = 20f
-                setPadding(16, 8, 8, 8)
+            val checkBox = CheckBox(context).apply {
+                buttonTintList = ColorStateList(
+                    arrayOf(
+                        intArrayOf(android.R.attr.state_checked),
+                        intArrayOf(-android.R.attr.state_checked)
+                    ),
+                    intArrayOf(
+                        Color.parseColor("#00FF66"),
+                        Color.parseColor("#6B7280")
+                    )
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
             }
+            rowLayout.addView(checkBox)
 
-            card.addView(textContainer)
-            card.addView(favBtn)
-
-            return ViewHolder(card, titleTv, artistTv, favBtn)
+            return SongViewHolder(rowLayout, indexView, titleView, artistView, checkBox)
         }
 
-        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+        override fun onBindViewHolder(holder: SongViewHolder, position: Int) {
             val song = songs[position]
-            holder.titleTv.text = "${position + 1}. ${song.title}"
-            holder.artistTv.text = song.artist
-            holder.favBtn.text = if (song.isFavorite) "❤️" else "🤍"
 
-            holder.view.setOnClickListener { onItemClick(song) }
-            holder.favBtn.setOnClickListener { onFavClick(song) }
+            holder.indexTv.text = (position + 1).toString()
+            holder.titleTv.text = song.title
+            holder.artistTv.text = song.artist
+
+            holder.favCheckBox.setOnCheckedChangeListener(null)
+            holder.favCheckBox.isChecked = song.isFavorite
+
+            holder.favCheckBox.setOnCheckedChangeListener { _, isChecked ->
+                song.isFavorite = isChecked
+                onFavoriteToggled(song, isChecked)
+            }
+
+            holder.rootView.setOnClickListener {
+                onSongSelected(song)
+            }
         }
 
         override fun getItemCount(): Int = songs.size
