@@ -6,6 +6,13 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.view.*
+import android.widget.*
+
 
 
 
@@ -180,9 +187,9 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun exportAppData() {
         try {
-            val dbFile = getDatabasePath("ziyostream_safir.db").apply { parentFile?.mkdirs() }
+            val dbFile = getDatabasePath("ziyostream_safir.db").apply { parentFile?.mkdirs() }.apply { parentFile?.mkdirs() }
             if (dbFile.exists()) {
-                Toast.makeText(this, "Ma'lumotlar bazasi topildi: ${dbFile.absolutePath}", Toast.LONG).show()
+                Toast.makeText(this, "Ma'lumotlar bazasi topildi: ${dbFile.absolutePath}", Toast.LENGTH_LONG).show()
                 // Eksport mantiqi (Share Intent)
                 val intent = Intent(Intent.ACTION_SEND).apply {
                     type = "application/octet-stream"

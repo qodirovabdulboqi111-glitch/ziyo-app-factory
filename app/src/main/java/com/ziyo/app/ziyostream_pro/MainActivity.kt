@@ -6,24 +6,17 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
-
-
-
-
-
-
-
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.view.*
+import android.widget.*
 import android.util.TypedValue
-
-
-
-
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
-
-
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
@@ -173,7 +166,7 @@ class MainActivity : AppCompatActivity() {
             topRow.addView(btn)
         }
 
-        // Markazdagi Media boshqaruv tugmalari (, , )
+        // Markazdagi Media boshqaruv tugmalari
         val centerMediaRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER
@@ -196,7 +189,6 @@ class MainActivity : AppCompatActivity() {
                 }
                 setOnClickListener { 
                     resetHideTimer()
-                    // Media boshqaruv logikasi shu yerga yoziladi (Masalan: JavaScript orqali videoni boshqarish)
                     when(control) {
                         "⏯" -> webView.evaluateJavascript("document.querySelector('video').paused ? document.querySelector('video').play() : document.querySelector('video').pause();", null)
                         "⏮" -> webView.evaluateJavascript("document.querySelector('video').currentTime -= 10;", null)
@@ -230,7 +222,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showOverlay() {
         if (!isOverlayVisible) {
-            overlayPanel.animate().alpha(1f).duration = 200
+            overlayPanel.animate().alpha(1f).setDuration(200).start()
             overlayPanel.visibility = View.VISIBLE
             isOverlayVisible = true
         }
@@ -238,8 +230,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun fadeOutOverlay() {
-        overlayPanel.animate().alpha(0f).duration = 400
-            .withEndAction { overlayPanel.visibility = View.GONE }
+        overlayPanel.animate().alpha(0f).setDuration(400).withEndAction {
+            overlayPanel.visibility = View.GONE
+        }.start()
         isOverlayVisible = false
     }
 

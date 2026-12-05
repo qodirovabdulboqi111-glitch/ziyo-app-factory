@@ -6,6 +6,13 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.view.*
+import android.widget.*
+
 
 
 
@@ -15,7 +22,7 @@ import android.database.sqlite.SQLiteOpenHelper
 data class Song(val id: Int, val title: String, val artist: String, val category: String, var isFavorite: Boolean)
 
 class AppDatabase(context: Context) : SQLiteOpenHelper(
-    context.applicationContext.getDatabasePath("ziyostream_safir.db").apply { parentFile?.mkdirs() }.apply { parentFile?.mkdirs() },
+    context,
     DATABASE_NAME, null, DATABASE_VERSION
 ) {
     companion object {

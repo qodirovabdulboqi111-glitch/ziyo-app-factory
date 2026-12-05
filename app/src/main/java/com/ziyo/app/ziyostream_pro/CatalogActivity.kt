@@ -6,6 +6,13 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.view.*
+import android.widget.*
+
 
 
 
@@ -55,7 +62,7 @@ class CatalogActivity : AppCompatActivity() {
             setBackgroundColor(Color.parseColor("#121826"))
             setTabTextColors(Color.parseColor("#8E99AF"), Color.parseColor("#00F0FF"))
             setSelectedTabIndicatorColor(Color.parseColor("#00F0FF"))
-            isTabModeScrollable = true
+            tabMode = TabLayout.MODE_SCROLLABLE
         }
 
         searchEditText = EditText(this).apply {
@@ -117,8 +124,8 @@ class CatalogActivity : AppCompatActivity() {
         })
 
         searchEditText.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count) {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 filterSongs(s.toString())
             }
             override fun afterTextChanged(s: Editable?) {}
