@@ -11,11 +11,10 @@
 <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
 <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
 <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
-<application android:label="SmartFinanceUZ" android:usesCleartextTraffic="true" android:theme="@style/Theme.Material3.Dark.NoActionBar">
+<application android:label="SmartTask Pro" android:usesCleartextTraffic="true" android:theme="@style/Theme.Material3.Dark.NoActionBar">
 <activity android:name=".MainActivity" android:exported="true" android:supportsPictureInPicture="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 </activity>
 <activity android:name=".CatalogActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".SettingsActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
 </application>
 </manifest>
