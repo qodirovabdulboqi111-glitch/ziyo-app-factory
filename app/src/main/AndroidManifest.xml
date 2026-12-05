@@ -6,7 +6,7 @@
 <uses-permission android:name="android.permission.WAKE_LOCK"/>
 <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
 <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
-<application android:icon="@mipmap/ic_launcher" android:label="avtomutube" android:usesCleartextTraffic="true" android:theme="@style/Theme.Material3.Dark.NoActionBar">
+<application android:icon="@mipmap/ic_launcher" android:label="ZiyoSuperApp" android:usesCleartextTraffic="true" android:theme="@style/Theme.Material3.Dark.NoActionBar">
 <activity android:name=".MainActivity" android:exported="true" android:supportsPictureInPicture="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
 <service android:name=".BackgroundPlayerService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
 </application>
