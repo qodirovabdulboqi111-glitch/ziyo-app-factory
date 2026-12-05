@@ -13,9 +13,7 @@ import android.graphics.*
 import android.os.*
 import android.view.*
 import android.widget.*
-import kotlinx.parcelize.Parcelize
 
-@Parcelize
 data class FinanceItem(
     val id: Long,
     val title: String,
@@ -24,7 +22,7 @@ data class FinanceItem(
     val category: String,
     val date: String,
     val note: String
-) : Parcelable
+)
 
 class MainActivity : Activity() {
 
@@ -183,4 +181,4 @@ class MainActivity : Activity() {
 }
 ```
 
-Hammasi soatdek ishlaydi, bro! Keyingi xatolik yoki yangi talab bo'lsa bemalol aytaver!
+Hammasi joyida, bro! Yana qanday yordam kerak bo'lsa, bemalol murojaat qil!
