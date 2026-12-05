@@ -6,28 +6,15 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
+
 import android.app.*
 import android.content.*
 import android.graphics.*
 import android.os.*
 import android.view.*
 import android.widget.*
-
-
-
-
-
 import android.text.Editable
 import android.text.TextWatcher
-
-
-
-
-
-
-
-
-
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -47,7 +34,7 @@ class CatalogActivity : AppCompatActivity() {
     private var searchQuery = ""
     private val selectedArtists = mutableSetOf<String>()
     private var allTracks = listOf<TrackItem>()
-    private lateinit var trackAdapter: CatalogTrackAdapter
+    private lateinit var trackAdapter: TrackAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -140,6 +127,11 @@ class CatalogActivity : AppCompatActivity() {
         setContentView(rootLayout)
 
         db = AppDatabase(this)
+        
+        trackAdapter = TrackAdapter(mutableListOf()) { track ->
+            returnSelectedTrack(track)
+        }
+        recyclerTracks.adapter = trackAdapter
 
         setupTabs()
         setupArtists()
@@ -147,6 +139,24 @@ class CatalogActivity : AppCompatActivity() {
         setupButtons()
 
         loadTracks()
+    }
+
+    private fun loadTracks() {
+        allTracks = db.getAllTracks()
+        filterAndDisplayTracks()
+    }
+
+    private fun filterAndDisplayTracks() {
+        val filtered = allTracks.filter { track ->
+            val matchesCategory = when (currentCategory) {
+                "Sevimlilar" -> track.isFavorite
+                else -> track.category.equals(currentCategory, ignoreCase = true)
+            }
+            val matchesArtist = selectedArtists.isEmpty() || selectedArtists.any { track.artist.contains(it, ignoreCase = true) }
+            val matchesSearch = searchQuery.isEmpty() || track.title.contains(searchQuery, ignoreCase = true) || track.artist.contains(searchQuery, ignoreCase = true)
+            matchesCategory && matchesArtist && matchesSearch
+        }
+        trackAdapter.updateList(filtered)
     }
 
     private fun setupTabs() {
@@ -177,7 +187,7 @@ class CatalogActivity : AppCompatActivity() {
                 text = artist
                 isChecked = true
                 setTextColor(android.graphics.Color.WHITE)
-                setOnCheckedChangeListener { _, isChecked ->
+                setOnCheckedChangeListener { _: CompoundButton, isChecked: Boolean ->
                     if (isChecked) {
                         selectedArtists.add(artist)
                     } else {
@@ -192,8 +202,8 @@ class CatalogActivity : AppCompatActivity() {
 
     private fun setupSearch() {
         editSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before, count) {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 searchQuery = s.toString().trim()
                 filterAndDisplayTracks()
             }
@@ -211,5 +221,23 @@ class CatalogActivity : AppCompatActivity() {
             }
         }
 
-        btn
-}}
+        btnTop50.setOnClickListener {
+            val topTracks = allTracks.take(50)
+            if (topTracks.isNotEmpty()) {
+                trackAdapter.updateList(topTracks)
+            } else {
+                Toast.makeText(this, "Treklar mavjud emas", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun returnSelectedTrack(track: TrackItem) {
+        val intent = Intent().apply {
+            putExtra("track_title", track.title)
+            putExtra("track_artist", track.artist)
+            putExtra("track_url", track.url)
+        }
+        setResult(RESULT_OK, intent)
+        finish()
+    }
+}
