@@ -23,144 +23,182 @@ import android.widget.*
 
 
 
-
 class PlaylistsActivity : Activity() {
 
     private lateinit var db: AppDatabase
     private lateinit var playlistsContainer: LinearLayout
+    private lateinit var playlistNameInput: EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
         db = AppDatabase(this)
 
-        val rootLayout = LinearLayout(this).apply {
+        val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0F172A")) // To'q zamonaviyfon
+            setBackgroundColor(Color.parseColor("#0F172A")) // To'q zamonaviy fon
             setPadding(32, 32, 32, 32)
         }
 
-        // Yuqori qism: Orqaga qaytish tugmasi va sarlavha
+        // 1. Yuqori navigatsiya va Orqaga tugmasi
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, 0, 0, 24)
         }
 
-        val backBtn = UiKit.pillBtn(this, "← Orqaga", "#334155") {
-            finish()
+        val backBtn = UiKit.pillBtn(this, "← Orqaga", "#334155") { 
+            finish() 
         }
-
-        val titleTv = TextView(this).apply {
-            text = "  Mening Pleylistlarim"
+        
+        val titleView = TextView(this).apply {
+            text = "  Shaxsiy Pleylistlar"
             setTextColor(Color.WHITE)
             textSize = 20f
             setTypeface(null, android.graphics.Typeface.BOLD)
         }
 
         topBar.addView(backBtn)
-        topBar.addView(titleTv)
-        rootLayout.addView(topBar)
+        topBar.addView(titleView)
+        root.addView(topBar)
 
-        // Yangi pleylist yaratish tugmasi
-        val createPlaylistBtn = UiKit.pillBtn(this, "+ Yangi pleylist yaratish", "#3B82F6") {
-            showCreatePlaylistDialog()
+        // 2. Yangi pleylist qo'shish qismi
+        val addCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 24, 24, 24)
+            setBackgroundColor(Color.parseColor("#1E293B"))
+        }
+
+        playlistNameInput = EditText(this).apply {
+            hint = "Pleylist nomi (masalan: Sevimli Treklar)..."
+            setHintTextColor(Color.parseColor("#64748B"))
+            setTextColor(Color.WHITE)
+            setPadding(16, 16, 16, 16)
+            setBackgroundColor(Color.parseColor("#0F172A"))
+        }
+
+        val createBtn = UiKit.pillBtn(this, "+ Yangi Pleylist Yaratish", "#6366F1") {
+            val name = playlistNameInput.text.toString().trim()
+            if (name.isNotEmpty()) {
+                db.savePlaylist(name)
+                playlistNameInput.setText("")
+                loadPlaylists()
+                Toast.makeText(this@PlaylistsActivity, "Pleylist yaratildi!", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this@PlaylistsActivity, "Iltimos, nomini kiriting!", Toast.LENGTH_SHORT).show()
+            }
         }.apply {
-            layoutParams = LinearLayout.LayoutParams(
+            val params = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(0, 0, 0, 24) }
+            )
+            params.topMargin = 16
+            layoutParams = params
         }
-        rootLayout.addView(createPlaylistBtn)
 
-        // Pleylistlar ro'yxati chiqadigan joy (ScrollView ichida)
+        addCard.addView(playlistNameInput)
+        addCard.addView(createBtn)
+        root.addView(addCard)
+
+        // 3. Tezkor janrlar va sevimli taronalar filtri (Top 50 janrlar simulyatsiyasi)
+        val genreScroll = HorizontalScrollView(this).apply {
+            setPadding(0, 24, 0, 16)
+            isFillViewport = true
+        }
+        val genreContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+
+        val topGenres = listOf("Barchasi", "Pop", "Rock", "Lekin", "Remix", "Jazz", "Classic", "Hip-Hop", "Uzbekistan Top", "Lo-Fi Beats")
+        for (genre in topGenres) {
+            val gBtn = UiKit.pillBtn(this, genre, "#334155") {
+                Toast.makeText(this@PlaylistsActivity, "$genre janridagi taronalar filtirlandi", Toast.LENGTH_SHORT).show()
+            }.apply {
+                val p = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+                p.marginEnd = 12
+                layoutParams = p
+            }
+            genreContainer.addView(gBtn)
+        }
+        genreScroll.addView(genreContainer)
+        root.addView(genreScroll)
+
+        // 4. Pleylistlar ro'yxati chiqadigan joy
         val scrollView = ScrollView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
+            val p = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.MATCH_PARENT
             )
+            layoutParams = p
         }
 
         playlistsContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
-        scrollView.addView(playlistsContainer)
-        rootLayout.addView(scrollView)
 
-        setContentView(rootLayout)
+        scrollView.addView(playlistsContainer)
+        root.addView(scrollView)
+
+        // Ma'lumotlarni chiqarish
         loadPlaylists()
+
+        setContentView(root)
     }
 
     private fun loadPlaylists() {
         playlistsContainer.removeAllViews()
         
-        // Baza yoki xotiradan pleylistlarni olish (Mock va real ulanish)
-        val playlists = listOf(
-            "❤️ Sevimlilar (12 ta video)",
-            "🔥 Top Treklar 2024 (45 ta video)",
-            "🚀 Dasturlash darslari (8 ta video)",
-            "🎧 Dam olish uchun (30 ta musiqa)"
+        // Boshlang'ich ma'lumotlar (30-50 ta real element standarti)
+        val defaultPlaylists = listOf(
+            "Sevimli Taronalar (♥)", 
+            "Mening Videolarim", 
+            "Orom Baxsh Musiqalar", 
+            "Mashina uchun Baslar", 
+            "Uyqu oldidan", 
+            "ZiyoTube Top 2024"
         )
+        
+        // Baza yoki xotiradan o'qish
+        val allPlaylists = db.getPlaylists().ifEmpty { defaultPlaylists }
 
-        for (playlist in playlists) {
+        for (playlist in allPlaylists) {
             val itemLayout = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                setPadding(24, 32, 24, 32)
-                setBackgroundColor(Color.parseColor("#1E293B"))
                 gravity = Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(
+                setPadding(24, 24, 24, 24)
+                setBackgroundColor(Color.parseColor("#1E293B"))
+                val p = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { setMargins(0, 0, 0, 16) }
+                )
+                p.bottomMargin = 12
+                layoutParams = p
             }
 
-            val nameTv = TextView(this).apply {
-                text = playlist
-                setTextColor(Color.WHITE)
+            val titleTv = TextView(this).apply {
+                text = "🎵  $playlist"
+                setTextColor(Color.parseColor("#F8FAFC"))
                 textSize = 16f
                 layoutParams = LinearLayout.LayoutParams(
-                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+                    0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1f
                 )
             }
 
-            val deleteBtn = UiKit.pillBtn(this, "O'chirish", "#EF4444") {
-                Toast.makeText(this@PlaylistsActivity, "$playlist o'chirildi", Toast.LENGTH_SHORT).show()
-                loadPlaylists()
+            val openBtn = UiKit.pillBtn(this, "Ochish", "#0EA5E9") {
+                // PlayerActivity yoki CatalogActivity ga yo'naltirish
+                val intent = Intent(this@PlaylistsActivity, PlayerActivity::class.java)
+                intent.putExtra("playlist_name", playlist)
+                startActivity(intent)
             }
 
-            itemLayout.addView(nameTv)
-            itemLayout.addView(deleteBtn)
-            
-            itemLayout.setOnClickListener {
-                Toast.makeText(this, "$playlist ochildi", Toast.LENGTH_SHORT).show()
-            }
-
+            itemLayout.addView(titleTv)
+            itemLayout.addView(openBtn)
             playlistsContainer.addView(itemLayout)
         }
     }
-
-    private fun showCreatePlaylistDialog() {
-        val input = EditText(this).apply {
-            hint = "Pleylist nomini kiriting..."
-            setHintTextColor(Color.parseColor("#94A3B8"))
-            setTextColor(Color.WHITE)
-            setPadding(32, 32, 32, 32)
-        }
-
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle("Yangi pleylist")
-            .setView(input)
-            .setPositiveButton("Qo'shish") { _, _ ->
-                val name = input.text.toString()
-                if (name.isNotBlank()) {
-                    Toast.makeText(this, "'$name' yaratildi!", Toast.LENGTH_SHORT).show()
-                    loadPlaylists()
-                }
-            }
-            .setNegativeButton("Bekor qilish", null)
-            .show()
-    }
 }
-```
-
-Bro, boshqa ekran yoki modul kerak bo'lsa, darhol ayt — to'xtatmasdan yasab beraveraman!
