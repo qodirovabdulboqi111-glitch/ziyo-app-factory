@@ -8,24 +8,6 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
-import android.app.*
-import android.content.*
-import android.database.*
-import android.database.sqlite.*
-import android.graphics.*
-import android.os.*
-import android.view.*
-import android.widget.*
-
-import android.app.*
-import android.content.*
-import android.database.*
-import android.database.sqlite.*
-import android.graphics.*
-import android.os.*
-import android.view.*
-import android.widget.*
-
 import android.content.*
 import android.database.sqlite.*
 data class ZiyoRecord(val id: Long, val title: String, val subtitle: String, val category: String, val valueNum: Double, val dateStr: String)
@@ -48,21 +30,21 @@ class AppDatabase(ctx: Context) : SQLiteOpenHelper(ctx, "ziyo_data.db", null, 1)
     fun deleteRecord(id: Long) { writableDatabase.delete("records", "id=?", arrayOf(id.toString())) }
     fun seedIfEmpty() {
         if (getAllRecords().isEmpty()) {
-            addRecord("Yomg'ir", "Jaloliddin Ahmadaliyev - Yurakni ezuvchi yangi tarona", "O'zbekiston", 4.2, "2026-01-15")
-            addRecord("Meniki emas", "Konsta feat. Timur Alixonov - Chuqur ma'noli ijtimoiy trek", "O'zbekiston", 3.5, "2026-02-10")
-            addRecord("Aldama", "Shohruhxon - Sho'x va raqsbop hit qo'shiq", "O'zbekiston", 3.8, "2026-03-01")
-            addRecord("Janona", "Yulduz Usmonova - Milliy estrada klassikasi", "O'zbekiston", 5.0, "2026-03-10")
-            addRecord("Xafa bo'lma, qizaloq", "Doston Ergashev - Dardli sevgi taronasi", "O'zbekiston", 4.0, "2026-01-18")
-            addRecord("Kometa", "JONY - Romantik estrada xiti", "Rossiya", 3.4, "2026-02-05")
-            addRecord("Poyasok", "MiyaGi & Andy Panda - Chuqur ma'noli hip-hop", "Rossiya", 4.1, "2026-01-22")
-            addRecord("Cadillac", "Morgenshtern & Eldzhey - Sho'x va ritmik rep", "Rossiya", 2.9, "2026-02-28")
-            addRecord("Shape of You", "Ed Sheeran - Dunyo bo'yicha eng mashhur pop xit", "AQSH", 4.1, "2026-01-12")
-            addRecord("Blinding Lights", "The Weeknd - Retro synthwave uslubidagi global hit", "AQSH", 3.7, "2026-02-18")
-            addRecord("Mockingbird", "Eminem - Dunyo rap afsonasining eng mashhur treki", "AQSH", 4.3, "2026-02-25")
-            addRecord("Aramam", "Ibrahim Tatlises - Afsonaviy turk qo'shig'i", "Turkiya", 4.5, "2026-01-28")
-            addRecord("Antidepresan", "Mert Demir & Mabel Matiz - Trenddagi sokin tarona", "Turkiya", 3.9, "2026-02-22")
-            addRecord("Seven", "Jungkook feat. Latto - Global Billboard cho'qqisidagi K-Pop", "Koreya", 3.2, "2026-01-30")
-            addRecord("Dynamite", "BTS - Quvnoq va energiyaga boy jahon xiti", "Koreya", 3.8, "2026-02-14")
+            addRecord("Yomg'ir", "Shohruhxon ijrosidagi sokin va ommabop tarona", "O'zbek Pop", 4.25, "2026-12-06");
+            addRecord("Aldangan yurak", "Toxir Sodiqov va Bolalar guruhining xit qo'shig'i", "Retro Pop", 3.50, "2026-12-06");
+            addRecord("Bilmaysan", "Konsta ijrosidagi zamonaviy ma'noli hip-hop trek", "O'zbek Rap", 3.15, "2026-12-06");
+            addRecord("Go'zalim", "Xamdam Sobirov kuylagan lirik va ritmik musiqa", "Milliy Estrada", 3.40, "2026-12-06");
+            addRecord("Bevafo", "Ozodbek Nazarbekovning klassik milliy estradasi", "Milliy Estrada", 4.10, "2026-12-06");
+            addRecord("Yurak", "Munisa Rizayeva ijrosidagi dinamik raqsbop qo'shiq", "Dance Pop", 3.30, "2026-12-06");
+            addRecord("Oq kabutarlar", "Rayhon ijrosidagi romantik va mashhur kompozitsiya", "O'zbek Pop", 3.45, "2026-12-06");
+            addRecord("Men shu yerdaman", "Jaloliddin Ahmadaliyevning mashhur xalqona taronasi", "Folk Pop", 3.55, "2026-12-06");
+            addRecord("Sevgi qissasi", "Sevara Nazirxon ijrosidagi lirik va teran vokal asari", "Acoustic Pop", 4.50, "2026-12-06");
+            addRecord("Dengiz", "Ulug'bek Rahmatullayevning mashhur sokin qo'shig'i", "O'zbek Pop", 4.05, "2026-12-06");
+            addRecord("Boricha sev", "Doston Ergashev ijrosidagi hit lirik taronalardan biri", "Milliy Estrada", 3.20, "2026-12-06");
+            addRecord("Sening ko'zlaring", "Massa tomonidan kuylangan zamonaviy shahar musiqasi", "Hip-Hop", 2.50, "2026-12-06");
+            addRecord("Jonim mening", "Yulduz Usmonovaning mashhur va jo'shqin klassikasi", "Klassik Estrada", 4.30, "2026-12-06");
+            addRecord("Eski shahar", "Sahar guruhining afsonaviy rok yo'nalishidagi asari", "O'zbek Rock", 3.40, "2026-12-06");
+            addRecord("Unutma", "Tohir Usmonov ijrosidagi sokin va his-tuyg'ularga boy qo'shiq", "Lirik Pop", 3.50, "2026-12-06");
         }
     }
 }
