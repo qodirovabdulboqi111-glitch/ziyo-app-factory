@@ -13,17 +13,37 @@
 <activity android:name=".MainActivity" android:exported="true" android:supportsPictureInPicture="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 </activity>
-<activity android:name=".AppDatabase" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".AnalyticsActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".AboutActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".AnalyticsTracker" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".AppConstants" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".AudioFocusManager" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".BackgroundPlayService" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".CacheManager" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
 <activity android:name=".CatalogActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".DownloadsActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".CommentSectionActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".CountryFilterActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".DatabaseHelper" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".DownloadManagerActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".EqualizerActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".GenresTop50Activity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".HistoryActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
 <activity android:name=".LyricsActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".MediaPlaybackService" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".LyricsAdapter" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".NetworkChangeReceiver" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".NetworkClient" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".NotificationHelper" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".PermissionsManager" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
 <activity android:name=".PlayerActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".PlaylistsActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".PlaylistActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".SearchFilterAdapter" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
 <activity android:name=".SettingsActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".ShareHelper" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
 <activity android:name=".SleepTimerActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
 <activity android:name=".SovereignModule1" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".VisualizerActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<service android:name=".MediaPlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
+<activity android:name=".SpeedController" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".SplashActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".SubtitleManager" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".TopChartsAdapter" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".VideoRepository" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".VisualizerView" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
 </application></manifest>

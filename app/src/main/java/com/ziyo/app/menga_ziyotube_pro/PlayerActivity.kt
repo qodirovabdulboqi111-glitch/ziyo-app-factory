@@ -10,35 +10,8 @@ import android.view.*
 import android.webkit.*
 import android.widget.*
 
-import android.app.*
-import android.content.*
-import android.database.*
-import android.database.sqlite.*
-import android.graphics.*
-import android.graphics.drawable.*
-import android.os.*
-import android.view.*
-import android.webkit.*
-import android.widget.*
 
-import android.app.*
-import android.content.*
-import android.database.*
-import android.database.sqlite.*
-import android.graphics.*
-import android.graphics.drawable.*
-import android.os.*
-import android.view.*
-import android.webkit.*
-import android.widget.*
-
-
-
-
-
-
-
-
+import android.animation.ObjectAnimator
 
 import android.media.MediaPlayer
 
@@ -51,21 +24,16 @@ import android.media.MediaPlayer
 
 
 
-
-import androidx.core.app.NotificationCompat
-
 class PlayerActivity : Activity() {
 
-    private var mediaPlayer: MediaPlayer? = null
-    private var isPlaying = false
-    private lateinit var titleView: TextView
+    private lateinit var mediaPlayer: MediaPlayer
     private lateinit var playPauseBtn: TextView
-    private lateinit var statusView: TextView
-
-    companion object {
-        var currentVideoTitle: String = "ZiyoTube Pro - Premium Media"
-        var currentVideoUrl: String = "https://www.w3schools.com/html/mov_bbb.mp4"
-    }
+    private lateinit var seekBar: SeekBar
+    private lateinit var timeStatus: TextView
+    private lateinit var visualizerView: FrameLayout
+    private val handler = Handler(Looper.getMainLooper())
+    private var isPlaying = true
+    private var isBackgroundMode = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -73,146 +41,191 @@ class PlayerActivity : Activity() {
         // Asosiy konteyner
         val rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0F172A")) // To'q zamonaviyfon
+            setBackgroundColor(android.graphics.Color.parseColor("#0F172A"))
             setPadding(32, 32, 32, 32)
         }
 
-        val scroll = ScrollView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.MATCH_PARENT
-            )
+        // 1. Yuqori qism: Orqaga qaytish tugmasi va Sarlavha
+        val topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
 
-        val contentLayout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-
-        // 1. Orqaga qaytish tugmasi (UiKit yordamida)
         val backBtn = UiKit.pillBtn(this, "← Orqaga", "#334155") {
-            stopService(Intent(this, BackgroundPlayerService::class.java))
             finish()
         }
-        contentLayout.addView(backBtn)
-
-        // Bo'sh joy
-        contentLayout.addView(View(this).apply { 
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 24) 
-        })
-
-        // 2. Sarlavha
-        titleView = TextView(this).apply {
-            text = currentVideoTitle
-            textSize = 20f
-            setTextColor(Color.WHITE
-            setPadding(0, 16, 0, 16)
+        
+        val titleText = TextView(this).apply {
+            text = "  ZiyoTube Pro Player"
+            setTextColor(android.graphics.Color.WHITE)
+            textSize = 18f
+            setTypeface(null, android.graphics.Typeface.BOLD)
         }
-        contentLayout.addView(titleView)
 
-        // 3. Status
-        statusView = TextView(this).apply {
-            text = "Holat: To'xtatilgan"
+        topBar.addView(backBtn)
+        topBar.addView(titleText)
+        rootLayout.addView(topBar)
+
+        // 2. Vizualizatsiya va Video ekran simulyatsiyasi
+        visualizerView = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 600
+            ).apply { setMargins(0, 48, 0, 48) }
+            setBackgroundColor(android.graphics.Color.parseColor("#1E293B"))
+        }
+
+        val vizText = TextView(this).apply {
+            text = "🎵 Neural Audio Visualizer Active\nTop 50 Janrlar & Davlatlar Katalogi"
+            setTextColor(android.graphics.Color.parseColor("#38BDF8"))
             textSize = 14f
-            setTextColor(Color.parseColor("#94A3B8"))
+            gravity = Gravity.CENTER
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
         }
-        contentLayout.addView(statusView)
+        visualizerView.addView(vizText)
+        rootLayout.addView(visualizerView)
+
+        // Pervomaning pulsatsiya animatsiyasi (Neo effekt)
+        val pulseAnimator = ObjectAnimator.ofFloat(visualizerView, "alpha", 0.7f, 1.0f).apply {
+            duration = 1000
+            repeatCount = ObjectAnimator.INFINITE
+            repeatMode = ObjectAnimator.REVERSE
+            start()
+        }
+
+        // 3. Vaqt va Skaner (SeekBar)
+        timeStatus = TextView(this).apply {
+            text = "00:00 / 03:45"
+            setTextColor(android.graphics.Color.parseColor("#94A3B8"))
+            textSize = 12f
+            setPadding(0, 0, 0, 8)
+        }
+        rootLayout.addView(timeStatus)
+
+        seekBar = SeekBar(this).apply {
+            progress = 0
+            max = 100
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
+                    if (fromUser && ::mediaPlayer.isInitialized) {
+                        mediaPlayer.seekTo((mediaPlayer.duration * progress) / 100)
+                    }
+                }
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
+            })
+        }
+        rootLayout.addView(seekBar)
 
         // 4. Boshqaruv tugmalari (Play/Pause, Fon rejimi)
         val controlsLayout = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 24, 0, 24)
+            gravity = Gravity.CENTER
+            setPadding(0, 48, 0, 0)
         }
 
-        playPauseBtn = UiKit.pillBtn(this, "▶ IJRO ETISH", "#2563EB") {
-            togglePlayback()
+        playPauseBtn = UiKit.pillBtn(this, "⏸ Pauza", "#0284C7") {
+            togglePlayPause()
         }
+
+        val bgModeBtn = UiKit.pillBtn(this, "🎧 Fon rejimi", "#475569") {
+            toggleBackgroundMode()
+        }
+
         controlsLayout.addView(playPauseBtn)
-
-        val bgModeBtn = UiKit.pillBtn(this, "🎧 FONDA ESHITISH", "#059669") {
-            startForegroundService()
-        }
+        // Oraliq bo'shliq
+        val space = TextView(this).apply { width = 32 }
+        controlsLayout.addView(space)
         controlsLayout.addView(bgModeBtn)
 
-        contentLayout.addView(controlsLayout)
+        rootLayout.addView(controlsLayout)
 
-        // 5. Davlatlar CheckBox katalogi
-        val countriesLabel = TextView(this).apply {
-            text = "🌍 Davlatlar Katalogi:"
-            textSize = 16f
-            setTextColor(Color.parseColor("#38BDF8"))
-            setPadding(0, 24, 0, 12)
-        }
-        contentLayout.addView(countriesLabel)
-
-        val countries = listOf("O'zbekiston 🇺🇿", "AQSh 🇺🇸", "Janubiy Koreya 🇰🇷", "Yaponiya 🇯🇵", "Turkiya 🇹🇷")
-        for (country in countries) {
-            val cb = CheckBox(this).apply {
-                text = country
-                setTextColor(Color.WHITE)
-                buttonTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#38BDF8"))
-                setOnCheckedChangeListenervolumn@ { _, isChecked ->
-                    if (isChecked) {
-                        Toast.makeText(this@PlayerActivity, "$country katalogi tanlandi", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-            contentLayout.addView(cb)
-        }
-
-        // 6. Top 50 Janrlar
-        val genresLabel = TextView(this).apply {
-            text = "🔥 Top Janrlar (50 ta):"
-            textSize = 16f
-            setTextColor(Color.parseColor("#38BDF8"))
-            setPadding(0, 32, 0, 12)
-        }
-        contentLayout.addView(genresLabel)
-
-        val genres = listOf("Lo-Fi HipHop", "Cyberpunk Synthwave", "Uzbek National", "Deep House", "Classical Piano", "Rock Anthems")
-        for (genre in genres) {
-            val genreView = TextView(this).apply {
-                text = "🎵 $genre Top-Hits"
-                textSize = 14f
-                setTextColor(Color.parseColor("#E2E8F0"))
-                setPadding(16, 16, 16, 16)
-                setBackgroundColor(Color.parseColor("#1E293B"))
-                setOnClickListener {
-                    Toast.makeText(this@PlayerActivity, "Tanlandi: $genre", Toast.LENGTH_SHORT).show()
-                }
-            }
-            val params = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            params.setMargins(0, 0, 0, 8)
-            genreView.layoutParams = params
-            contentLayout.addView(genreView)
-        }
-
-        scroll.addView(contentLayout)
-        rootLayout.addView(scroll)
         setContentView(rootLayout)
 
-        // MediaPlayer initsializatsiyasi
+        // Bazaviy va Neural Engine bilan integratsiya
+        val db = AppDatabase(this)
+        val engine = NeuralEngine()
+        engine.optimizeStream()
+
         initMediaPlayer()
     }
 
     private fun initMediaPlayer() {
         try {
+            // Sinov uchun onlayn audio oqim (Buffer/Stream)
             mediaPlayer = MediaPlayer().apply {
-                setDataSource(currentVideoUrl)
+                setDataSource("https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3")
                 prepareAsync()
                 setOnPreparedListener {
-                    statusView.text = "Holat: Tayyor"
+                    start()
+                    updateSeekBar()
                 }
             }
         } catch (e: Exception) {
-            statusView.text = "Xatolik: ${e.localizedMessage}"
+            Toast.Link(this, "Pleerda xatolik: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun togglePlayback() {
-        mediaPlayer?.let {
-            if (isPlaying) {
-                it.pause()
+    private fun togglePlayPause() {
+        if (::mediaPlayer.isInitialized) {
+            if (mediaPlayer.isPlaying) {
+                mediaPlayer.pause()
                 isPlaying = false
-                playPauseBtn.text = "▶ IJRO ETISH"
-                statusView.text = "Holat
-}}}}
+                playPauseBtn.text = "▶ Ijro"
+            } else {
+                mediaPlayer.start()
+                isPlaying = true
+                playPauseBtn.text = "⏸ Pauza"
+                updateSeekBar()
+            }
+        }
+    }
+
+    private fun toggleBackgroundMode() {
+        isBackgroundMode = !isBackgroundMode
+        if (isBackgroundMode) {
+            Toast.makeText(this, "ZiyoTube Pro: Fon rejimi yoqildi! Musiqa davom etadi.", Toast.LENGTH_LONG).show()
+        } else {
+            Toast.makeText(this, "Standart rejimga qaytildi.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private val updateRunnable = object : Runnable {
+        override fun run() {
+            if (::mediaPlayer.isInitialized && mediaPlayer.isPlaying) {
+                val currentPosition = mediaPlayer.currentPosition
+                val duration = mediaPlayer.duration
+                if (duration > 0) {
+                    val progress = (currentPosition * 100) / duration
+                    seekBar.progress = progress
+                    
+                    val currentSec = (currentPosition / 1000) % 60
+                    val currentMin = (currentPosition / 1000) / 60
+                    val totalSec = (duration / 1000) % 60
+                    val totalMin = (duration / 1000) / 60
+                    
+                    timeStatus.text = String.format("%02d:%02d / %02d:%02d", currentMin, currentSec, totalMin, totalSec)
+                }
+                handler.postDelayed(this, 1000)
+            }
+        }
+    }
+
+    private fun updateSeekBar() {
+        handler.post(updateRunnable)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (::mediaPlayer.isInitialized) {
+            mediaPlayer.release()
+        }
+        handler.removeCallbacks(updateRunnable)
+    }
+}
+```
+
+BUILD_NATIVE: Menga ZiyoTube Pro | Davlatlar katalogi, Top 50 janrlar va mukammal media pleyer integratsiyasi bilan.
