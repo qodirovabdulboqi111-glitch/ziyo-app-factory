@@ -6,15 +6,14 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
-
-
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.view.*
+import android.widget.*
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-
-
-
-
-import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -93,7 +92,7 @@ class MainActivity : AppCompatActivity() {
 
         searchInput.addTextChangedListener(object : android.text.TextWatcher {
             override fun afterTextChanged(s: android.text.Editable?) { filterNotes() }
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after) {}
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
         })
 
@@ -120,7 +119,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showAddNoteDialog() {
-        val dialogView = LayoutInflater.from(this).inflate(android.R.layout.activity_list_item, null)
         val titleInput = TextInputEditText(this).apply { hint = "Sarlavha" }
         val contentInput = TextInputEditText(this).apply { hint = "Matn..." }
         
