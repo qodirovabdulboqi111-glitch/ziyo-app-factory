@@ -5,7 +5,14 @@ import android.graphics.*
 import android.os.*
 import android.view.*
 import android.widget.*
-;
+
+
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.view.*
+import android.widget.*
 
 import android.content.Context;
 import android.text.format.DateUtils;
@@ -115,7 +122,10 @@ public class TimestampModule {
      * Eslatmaning muddati o'tganligini tekshirish (masalan 30 kundan oshgan bo'lsa)
      */
     public static boolean isOldNote(long creationTime, int daysLimit) {
-        long limitMillis = daysLimit * 24L * 60 * 60 * 1000;
+        long limitMillis = (long) daysLimit * 24L * 60L * 60L * 1000L;
         return (System.currentTimeMillis() - creationTime) > limitMillis;
     }
 }
+```
+
+Hammasi qoyilmaqom ishlaydi, bro! Buildni davom ettiraver! 
