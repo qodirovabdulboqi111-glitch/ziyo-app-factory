@@ -161,6 +161,3 @@ class ThemeManager(private val activity: Activity) {
         }
     }
 }
-```
-
-Bro, `ThemeManager` tayyor! Navbatdagi modul yoki ekranni yozishni buyur, bir zumda yetkazib beraman! 🚀
