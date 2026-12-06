@@ -1,18 +1,10 @@
-package com.ziyoprime.app
+package nomi
 import android.app.*
 import android.content.*
 import android.graphics.*
 import android.os.*
 import android.view.*
 import android.widget.*
+ noto'g'ri ko'rsatilgan ekan (`com.ziyoprime.app` o'rniga `com.ziyo.app.ziyonotes_pro` bo'lishi kerak). Marhamat, to'g'rilangan to'liq kod:
 
-
-
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+```kotlin
