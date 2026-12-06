@@ -9,150 +9,21 @@ import android.view.*
 import android.widget.*
 
 
-
-
-
-
+import android.app.*
+import android.content.*
+import android.database.*
+import android.database.sqlite.*
+import android.graphics.*
 import android.graphics.drawable.GradientDrawable
-
+import android.os.*
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
-
-
-
-
-
+import android.view.*
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
-import org.json.JSONArray
-import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.*
-
-// --- DATA MODEL ---
-data class ZiyoRecord(
-    val id: String,
-    val title: String,
-    val subtitle: String,
-    val category: String,
-    val valueNum: Double,
-    val dateStr: String
-)
-
-// --- LOCAL STORAGE DATABASE MANAGER (JSON Safety Enhanced) ---
-class AppDatabase(private val context: Context) {
-    private val prefs = context.getSharedPreferences("ziyo_notes_prefs", Context.MODE_PRIVATE)
-    private val key = "records_json_data"
-
-    init {
-        seedIfEmpty()
-    }
-
-    fun seedIfEmpty() {
-        val existing = prefs.getString(key, null)
-        if (existing == null) {
-            saveInitialData()
-        }
-    }
-
-    private fun saveInitialData() {
-        try {
-            val initialList = JSONArray()
-            val sampleData = listOf(
-                Triple("Android 34 Migration", "Kotlin coroutines va SDK 34 talablari", "Dasturlash"),
-                Triple("Biznes Reja 2024", "SaaS startap va monetizatsiya strategiyasi", "Biznes"),
-                Triple("AI Arxitekturasi", "LLM agentlari va SQLite bazasi integratsiyasi", "Sun'iy Intellekt"),
-                Triple("Shaxsiy rivojlanish", "Kunlik reja va vaqtni boshqarish qoidalari", "Motivatsiya"),
-                Triple("UI/UX Dizayn", "Material 3 ranglar palitrasi va gradientlar", "Dizayn")
-            )
-            
-            val sdf = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
-            val currentDate = sdf.format(Date())
-
-            for ((t, s, c) in sampleData) {
-                val obj = JSONObject().apply {
-                    put("id", UUID.randomUUID().toString())
-                    put("title", t)
-                    put("subtitle", s)
-                    put("category", c)
-                    put("valueNum", (100..999).random().toDouble())
-                    put("dateStr", currentDate)
-                }
-                initialList.put(obj)
-            }
-            prefs.edit().putString(key, initialList.toString()).apply()
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
-    fun addRecord(title: String, subtitle: String, category: String, valueNum: Double, dateStr: String) {
-        try {
-            val jsonStr = prefs.getString(key, "[]")
-            val arr = try { JSONArray(jsonStr) } catch (e: Exception) { JSONArray() }
-            val obj = JSONObject().apply {
-                put("id", UUID.randomUUID().toString())
-                put("title", title)
-                put("subtitle", subtitle)
-                put("category", category)
-                put("valueNum", valueNum)
-                put("dateStr", dateStr)
-            }
-            arr.put(obj)
-            prefs.edit().putString(key, arr.toString()).apply()
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
-    fun getAllRecords(query: String = ""): List<ZiyoRecord> {
-        val list = mutableListOf<ZiyoRecord>()
-        try {
-            val jsonStr = prefs.getString(key, "[]")
-            val arr = try { JSONArray(jsonStr) } catch (e: Exception) { JSONArray() }
-            for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                val title = obj.optString("title", "")
-                val subtitle = obj.optString("subtitle", "")
-                val category = obj.optString("category", "")
-                
-                if (query.isEmpty() || title.contains(query, true) || subtitle.contains(query, true) || category.contains(query, true)) {
-                    list.add(
-                        ZiyoRecord(
-                            id = obj.optString("id", UUID.randomUUID().toString()),
-                            title = title,
-                            subtitle = subtitle,
-                            category = category,
-                            valueNum = obj.optDouble("valueNum", 0.0),
-                            dateStr = obj.optString("dateStr", "")
-                        )
-                    )
-                }
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-        return list
-    }
-
-    fun deleteRecord(id: String) {
-        try {
-            val jsonStr = prefs.getString(key, "[]")
-            val arr = try { JSONArray(jsonStr) } catch (e: Exception) { JSONArray() }
-            val newArr = JSONArray()
-            for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                if (obj.optString("id") != id) {
-                    newArr.put(obj)
-                }
-            }
-            prefs.edit().putString(key, newArr.toString()).apply()
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-}
 
 // --- CATALOG ACTIVITY ---
 class CatalogActivity : AppCompatActivity() {
@@ -223,9 +94,9 @@ class CatalogActivity : AppCompatActivity() {
         setContentView(rootLayout)
 
         etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before, count) {
-                loadCatalogData(s.toString())
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                loadCatalogData(s?.toString() ?: "")
             }
             override fun afterTextChanged(s: Editable?) {}
         })
@@ -294,7 +165,7 @@ class SettingsActivity : AppCompatActivity() {
         rootLayout.addView(tvTitle)
 
         val tvInfo = TextView(this).apply {
-            text = "ZiyoNotes Pro v2.5\nAndroid SDK 34 Enterprise Edition\nMuallif: ZIYO PRIME AI Engineer"
+            text = "ZiyoNotes Pro v2.5\nSQLite Enterprise Edition\nMuallif: ZIYO PRIME AI Engineer"
             textSize = 14f
             setTextColor(Color.parseColor("#94A3B8"))
             setPadding(0, 0, 0, 32)
@@ -344,6 +215,7 @@ class MainActivity : AppCompatActivity() {
         window.setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN)
 
         db = AppDatabase(this@MainActivity)
+        db.seedIfEmpty()
 
         val rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -444,7 +316,7 @@ class MainActivity : AppCompatActivity() {
         val filterLayout = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
         }
-        val categories = listOf("Barchasi", "Dasturlash", "Biznes", "Sun'iy Intellekt", "Motivatsiya", "Dizayn")
+        val categories = listOf("Barchasi", "Shaxsiy", "Ta'lim", "Bozor", "Biznes", "Salomatlik", "Transport", "Moliya", "Texnologiya", "Dam olish")
         for (cat in categories) {
             val btnCat = Button(this).apply {
                 text = cat
@@ -492,9 +364,9 @@ class MainActivity : AppCompatActivity() {
         setContentView(rootLayout)
 
         etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before, count) {
-                loadData(s.toString())
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                loadData(s?.toString() ?: "")
             }
             override fun afterTextChanged(s: Editable?) {}
         })
@@ -642,7 +514,7 @@ class MainActivity : AppCompatActivity() {
         dialogLayout.addView(etSub)
 
         val spinnerCategory = Spinner(this).apply {
-            val categories = listOf("Dasturlash", "Biznes", "Sun'iy Intellekt", "Motivatsiya", "Dizayn")
+            val categories = listOf("Shaxsiy", "Ta'lim", "Bozor", "Biznes", "Salomatlik", "Transport", "Moliya", "Texnologiya", "Dam olish")
             val adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, categories)
             adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
             setAdapter(adapter)
@@ -666,7 +538,7 @@ class MainActivity : AppCompatActivity() {
                 val catText = spinnerCategory.selectedItem.toString()
 
                 if (tText.isNotEmpty()) {
-                    val sdf = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
+                    val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
                     val currentDate = sdf.format(Date())
                     db.addRecord(tText, sText, catText, (100..999).random().toDouble(), currentDate)
                     loadData(etSearch.text.toString())
@@ -687,6 +559,3 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 }
-```
-
-Bro, kodni to'g'ridan-to'g'ri Android Studio'ga qo'shib kompilyatsiya qilishing mumkin. Endi bu toza, xavfsiz va bombardimon ishlaydigan tayyor mahsulot! 

@@ -8,6 +8,15 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
+import android.app.*
+import android.content.*
+import android.database.*
+import android.database.sqlite.*
+import android.graphics.*
+import android.os.*
+import android.view.*
+import android.widget.*
+
 import android.content.*
 import android.database.sqlite.*
 data class ZiyoRecord(val id: Long, val title: String, val subtitle: String, val category: String, val valueNum: Double, val dateStr: String)
