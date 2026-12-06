@@ -1,18 +1,4 @@
-package uz.ziyoprime.ziyonotes
-import android.app.*
-import android.content.*
-import android.graphics.*
-import android.os.*
-import android.view.*
-import android.widget.*
-
-import android.app.*
-import android.content.*
-import android.graphics.*
-import android.os.*
-import android.view.*
-import android.widget.*
-
+package com.ziyoprime.notespro
 import android.app.*
 import android.content.*
 import android.graphics.*
@@ -23,471 +9,357 @@ import android.widget.*
 
 
 
-import android.content.res.Configuration
 
-import android.graphics.drawable.GradientDrawable
-
-import android.speech.RecognizerIntent
-
-
-
-import android.view.animation.DecelerateInterpolator
-import android.widget.*
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.content.ContextCompat
-import androidx.core.widget.addTextChangedListener
-import androidx.recyclerview.widget.DiffUtil
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.ListAdapter
-import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-import com.google.android.material.textfield.TextInputEditText
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.animation.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.room.*
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
 
-// --- DATABASE & MODELS ---
+class ZiyoNotesApp : Application()
 
+@Entity(tableName = "notes")
 data class Note(
-    val id: Long = 0,
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
     val content: String,
-    val category: String,
-    val color: Int,
-    val isImportant: Boolean,
-    val date: String
+    val color: Long,
+    val isPinned: Boolean = false,
+    val category: String = "Umumiy",
+    val timestamp: Long = System.currentTimeMillis()
 )
 
-class NoteDatabaseHelper(context: Context) {
-    private val prefs = context.getSharedPreferences("ziyo_notes_db", Context.MODE_PRIVATE)
+@Dao
+interface NoteDao {
+    @Query("SELECT * FROM notes ORDER BY isPinned DESC, timestamp DESC")
+    fun getAllNotes(): Flow<List<Note>>
 
-    fun getAllNotes(): List<Note> {
-        val count = prefs.getInt("note_count", 0)
-        val list = mutableListOf<Note>()
-        for (i in 0 until count) {
-            val id = prefs.getLong("note_$i\_id", 0)
-            val title = prefs.getString("note_$i\_title", "") ?: ""
-            val content = prefs.getString("note_$i\_content", "") ?: ""
-            val cat = prefs.getString("note_$i\_cat", "Umumiy") ?: "Umumiy"
-            val color = prefs.getInt("note_$i\_color", Color.parseColor("#1E1E1E"))
-            val imp = prefs.getBoolean("note_$i\_imp", false)
-            val date = prefs.getString("note_$i\_date", "") ?: ""
-            list.add(Note(id, title, content, cat, color, imp, date))
-        }
-        return list.sortedByDescending { it.id }
-    }
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertNote(note: Note)
 
-    fun saveNote(note: Note): List<Note> {
-        val notes = getAllNotes().toMutableList()
-        val newId = if (note.id == 0L) System.currentTimeMillis() else note.id
-        val newNote = note.copy(id = newId)
-        
-        val index = notes.indexOfFirst { it.id == newId }
-        if (index != -1) {
-            notes[index] = newNote
-        } else {
-            notes.add(0, newNote)
-        }
-        
-        commitNotes(notes)
-        return notes
-    }
-
-    fun deleteNote(id: Long): List<Note> {
-        val notes = getAllNotes().toMutableList()
-        notes.removeAll { it.id == id }
-        commitNotes(notes)
-        return notes
-    }
-
-    private fun commitNotes(notes: List<Note>) {
-        val editor = prefs.edit()
-        editor.clear()
-        editor.putInt("note_count", notes.size)
-        notes.forEachIndexed { i, n ->
-            editor.putLong("note_$i\_id", n.id)
-            editor.putString("note_$i\_title", n.title)
-            editor.putString("note_$i\_content", n.content)
-            editor.putString("note_$i\_cat", n.category)
-            editor.putInt("note_$i\_color", n.color)
-            editor.putBoolean("note_$i\_imp", n.isImportant)
-            editor.putString("note_$i\_date", n.date)
-        }
-        editor.apply()
-    }
+    @Delete
+    suspend fun deleteNote(note: Note)
 }
 
-// --- ADAPTER ---
+@Database(entities = [Note::class], version = 1, exportSchema = false)
+abstract class NoteDatabase : RoomDatabase() {
+    abstract fun noteDao(): NoteDao
 
-class NotesAdapter(private val onClick: (Note) -> Unit, private val onDelete: (Long) -> Unit) :
-    ListAdapter<Note, NotesAdapter.NoteViewHolder>(NoteDiffCallback()) {
-
-    class NoteViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val card: View = view.findViewById(R.id.noteCard)
-        val title: TextView = view.findViewById(R.id.tvTitle)
-        val content: TextView = view.findViewById(R.id.tvContent)
-        val date: TextView = view.findViewById(R.id.tvDate)
-        val category: TextView = view.findViewById(R.id.tvCategory)
-        val btnDelete: ImageButton = view.findViewById(R.id.btnDelete)
-        val impIndicator: View = view.findViewById(R.id.viewImportant)
-    }
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): NoteViewHolder {
-        val view = LayoutInflater.from(parent.context).inflate(R.layout.item_note, parent, false)
-        return NoteViewHolder(view)
-    }
-
-    override fun onBindViewHolder(holder: NoteViewHolder, position: Int) {
-        val note = getItem(position)
-        holder.title.text = note.title
-        holder.content.text = note.content
-        holder.date.text = note.date
-        holder.category.text = note.category
-        holder.impIndicator.visibility = if (note.isImportant) View.VISIBLE else View.GONE
-
-        val drawable = holder.card.background as? GradientDrawable ?: GradientDrawable()
-        drawable.cornerRadius = 32f
-        drawable.setColor(note.color)
-        holder.card.background = drawable
-
-        holder.itemView.setOnClickListener { onClick(note) }
-        holder.btnDelete.setOnClickListener { onDelete(note.id) }
-        
-        holder.itemView.alpha = 0f
-        holder.itemView.animate().alpha(1f).setDuration(300).setInterpolator(DecelerateInterpolator()).start()
-    }
-}
-
-class NoteDiffCallback : DiffUtil.ItemCallback<Note>() {
-    override fun areItemsTheSame(oldItem: Note, newItem: Note) = oldItem.id == newItem.id
-    override fun areContentsTheSame(oldItem: Note, newItem: Note) = oldItem == newItem
-}
-
-// --- MAIN ACTIVITY ---
-
-class MainActivity : AppCompatActivity() {
-
-    private lateinit var db: NoteDatabaseHelper
-    private lateinit var adapter: NotesAdapter
-    private lateinit var searchInput: EditText
-    private lateinit var emptyView: LinearLayout
-    private lateinit var recyclerView: RecyclerView
-    private lateinit var themeToggle: ImageButton
-    
-    private var currentFilterCat = "Hammasi"
-    private var allNotes = listOf<Note>()
-
-    private val speechLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == RESULT_OK) {
-            val data = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-            val spokenText = data?.get(0) ?: ""
-            if (spokenText.isNotEmpty()) {
-                showAddEditBottomSheet(null, initialContent = spokenText)
+    companion object {
+        @Volatile private var INSTANCE: NoteDatabase? = null
+        fun getDatabase(context: Context): NoteDatabase {
+            return INSTANCE ?: synchronized(this) {
+                val instance = Room.databaseBuilder(
+                    context.applicationContext,
+                    NoteDatabase::class.java,
+                    "ziyo_notes_db"
+                ).build()
+                INSTANCE = instance
+                instance
             }
         }
     }
+}
 
+class NoteViewModel(application: Application) : AndroidViewModel(application) {
+    private val dao = NoteDatabase.getDatabase(application).noteDao()
+    val notes: StateFlow<List<Note>> = dao.getAllNotes()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun saveNote(note: Note) = viewModelScope.launch { dao.insertNote(note) }
+    fun deleteNote(note: Note) = viewModelScope.launch { dao.deleteNote(note) }
+}
+
+class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
-        // Dynamic programmatic UI setup (Zero XML dependency on startup crashes)
-        val rootLayout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(if (isDarkMode()) Color.parseColor("#121212") else Color.parseColor("#F8F9FA"))
-            setPadding(32, 48, 32, 32)
-        }
+        setContent {
+            val darkTheme = isSystemInDarkTheme()
+            val colorScheme = if (darkTheme) darkColorScheme(
+                primary = Color(0xFF81C784),
+                background = Color(0xFF121212),
+                surface = Color(0xFF1E1E1E)
+            ) else lightColorScheme(
+                primary = Color(0xFF388E3C),
+                background = Color(0xFFF5F5F5),
+                surface = Color(0xFFFFFFFF)
+            )
 
-        // Header
-        val headerLayout = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        }
-        
-        val titleView = TextView(this).apply {
-            text = "ZiyoNotes Pro 🚀"
-            textSize = 24f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(if (isDarkMode()) Color.WHITE else Color.BLACK)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
-
-        themeToggle = ImageButton(this).apply {
-            setImageResource(android.R.drawable.ic_menu_day)
-            setBackgroundColor(Color.TRANSPARENT)
-            setOnClickListener { toggleTheme() }
-        }
-
-        headerLayout.addView(titleView)
-        headerLayout.addView(themeToggle)
-        rootLayout.addView(headerLayout)
-
-        // Search Bar
-        searchInput = EditText(this).apply {
-            hint = "🔍 Eslatmalarni qidirish..."
-            setPadding(32, 24, 32, 24)
-            background = createRoundedBg(if (isDarkMode()) Color.parseColor("#1E1E1E") else Color.WHITE)
-            setTextColor(if (isDarkMode()) Color.WHITE else Color.BLACK)
-            setHintTextColor(Color.GRAY)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 24
-                bottomMargin = 16
-            }
-        }
-        rootLayout.addView(searchInput)
-
-        // Categories Horizontal Scroll
-        val categoriesScroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = 16
-            }
-        }
-        val categoriesLayout = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
-        val cats = listOf("Hammasi", "Muhim", "Ish", "Shaxsiy", "O'qish")
-        cats.forEach { cat ->
-            val btn = Button(this).apply {
-                text = cat
-                isAllCaps = false
-                setBackgroundColor(Color.TRANSPARENT)
-                setTextColor(if (isDarkMode()) Color.LIGHT_GRAY else Color.DARK_GRAY)
-                setOnClickListener { filterByCategory(cat) }
-            }
-            categoriesLayout.addView(btn)
-        }
-        categoriesScroll.addView(categoriesLayout)
-        rootLayout.addView(categoriesScroll)
-
-        // RecyclerView Container
-        val recyclerContainer = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
-        }
-
-        recyclerView = RecyclerView(this).apply {
-            layoutManager = LinearLayoutManager(this@MainActivity)
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-        }
-        recyclerContainer.addView(recyclerView)
-
-        emptyView = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = android.view.Gravity.CENTER
-            visibility = View.GONE
-            val tv = TextView(this@MainActivity).apply {
-                text = "Hozircha eslatmalar yo'q ✨\nPastdagi tugmani bosing!"
-                textSize = 16f
-                gravity = android.view.Gravity.CENTER
-                setTextColor(Color.GRAY)
-            }
-            addView(tv)
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-        }
-        recyclerContainer.addView(emptyView)
-        rootLayout.addView(recyclerContainer)
-
-        // Bottom Actions (FAB & Voice)
-        val actionLayout = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.END
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 16
-            }
-        }
-
-        val voiceBtn = ExtendedFloatingActionButton(this).apply {
-            text = "Ovozli 🎙️"
-            setOnClickListener { startVoiceRecognition() }
-            backgroundTintList = ColorStateList.valueOf(Color.parseColor("#6200EE"))
-            setTextColor(Color.WHITE)
-        }
-
-        val addBtn = ExtendedFloatingActionButton(this).apply {
-            text = "+ Yangi"
-            setOnClickListener { showAddEditBottomSheet(null) }
-            backgroundTintList = ColorStateList.valueOf(Color.parseColor("#03DAC6"))
-            setTextColor(Color.BLACK)
-        }
-
-        actionLayout.addView(voiceBtn)
-        val space = View(this).apply { layoutParams = LinearLayout.LayoutParams(16, 0) }
-        actionLayout.addView(space)
-        actionLayout.addView(addBtn)
-        rootLayout.addView(actionLayout)
-
-        setContentView(rootLayout)
-
-        // Init logic
-        db = NoteDatabaseHelper(this)
-        adapter = NotesAdapter(
-            onClick = { note -> showAddEditBottomSheet(note) },
-            onDelete = { id -> 
-                allNotes = db.deleteNote(id)
-                filterAndRender()
-                Toast.makeText(this, "O'chirildi 🗑️", Toast.LENGTH_SHORT).show()
-            }
-        )
-        recyclerView.adapter = adapter
-
-        allNotes = db.getAllNotes()
-        if (allNotes.isEmpty()) {
-            // Seed sample data for first run
-            db.saveNote(Note(title = "ZiyoNotes Pro'ga xush kelibsiz! 👋", content = "Bu sizning mukammal yordamchingiz. Xohlagancha eslatma yozing va saqlang!", category = "Muhim", color = Color.parseColor("#2C2C2C"), isImportant = true, date = getFormattedDate()))
-            allNotes = db.getAllNotes()
-        }
-        filterAndRender()
-
-        searchInput.addTextChangedListener { text ->
-            filterAndRender(query = text.toString())
-        }
-    }
-
-    private fun filterByCategory(category: String) {
-        currentFilterCat = category
-        filterAndRender(query = searchInput.text.toString())
-    }
-
-    private fun filterAndRender(query: String = "") {
-        var filtered = allNotes
-        if (currentFilterCat == "Muhim") {
-            filtered = filtered.filter { it.isImportant }
-        } else if (currentFilterCat != "Hammasi") {
-            filtered = filtered.filter { it.category.equals(currentFilterCat, true) }
-        }
-
-        if (query.isNotEmpty()) {
-            filtered = filtered.filter { it.title.contains(query, true) || it.content.contains(query, true) }
-        }
-
-        adapter.submitList(filtered)
-        emptyView.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
-    }
-
-    private fun showAddEditBottomSheet(noteToEdit: Note?, initialContent: String = "") {
-        val dialog = BottomSheetDialog(this)
-        val view = layoutInflater.inflate(R.layout.bottom_sheet_note, null) ?: createBottomSheetView(noteToEdit, initialContent, dialog)
-        dialog.setContentView(view)
-        dialog.show()
-    }
-
-    private fun createBottomSheetView(noteToEdit: Note?, initialContent: String, dialog: BottomSheetDialog): View {
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 48, 48, 48)
-            setBackgroundColor(if (isDarkMode()) Color.parseColor("#1E1E1E") else Color.WHITE)
-        }
-
-        val titleInput = TextInputEditText(this).apply {
-            hint = "Sarlavha..."
-            setText(noteToEdit?.title ?: "")
-            setTextColor(if (isDarkMode()) Color.WHITE else Color.BLACK)
-            setHintTextColor(Color.GRAY)
-        }
-        layout.addView(titleInput)
-
-        val contentInput = TextInputEditText(this).apply {
-            hint = "Matn yozing..."
-            setText(noteToEdit?.content ?: initialContent)
-            setTextColor(if (isDarkMode()) Color.WHITE else Color.BLACK)
-            setHintTextColor(Color.GRAY)
-            minLines = 4
-        }
-        layout.addView(contentInput)
-
-        val categorySpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Umumiy", "Ish", "Shaxsiy", "O'qish"))
-            if (noteToEdit != null) {
-                val cats = listOf("Umumiy", "Ish", "Shaxsiy", "O'qish")
-                setSelection(cats.indexOf(noteToEdit.category).coerceAtLeast(0))
-            }
-        }
-        layout.addView(categorySpinner)
-
-        val impCheck = CheckBox(this).apply {
-            text = "Muhim belgilash ⭐"
-            isChecked = noteToEdit?.isImportant ?: false
-            setTextColor(if (isDarkMode()) Color.WHITE else Color.BLACK)
-        }
-        layout.addView(impCheck)
-
-        val saveBtn = MaterialButton(this).apply {
-            text = "Saqlash 💾"
-            setOnClickListener {
-                val title = titleInput.text.toString().trim()
-                val content = contentInput.text.toString().trim()
-                if (title.isEmpty() && content.isEmpty()) {
-                    Toast.makeText(this@MainActivity, "Bo'sh eslatma saqlanmaydi!", Toast.LENGTH_SHORT).show()
-                    return@setOnClickListener
+            MaterialTheme(colorScheme = colorScheme) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    MainScreen()
                 }
-                
-                val colors = listOf(
-                    Color.parseColor("#264653"), Color.parseColor("#2a9d8f"), 
-                    Color.parseColor("#e76f51"), Color.parseColor("#457b9d"), Color.parseColor("#6d597a")
-                )
-                val color = noteToEdit?.color ?: colors.random()
-
-                val newNote = Note(
-                    id = noteToEdit?.id ?: 0,
-                    title = if (title.isEmpty()) "Eslatma" else title,
-                    content = content,
-                    category = categorySpinner.selectedItem.toString(),
-                    color = color,
-                    isImportant = impCheck.isChecked,
-                    date = getFormattedDate()
-                )
-
-                allNotes = db.saveNote(newNote)
-                filterAndRender()
-                dialog.dismiss()
-                Toast.makeText(this@MainActivity, "Muvaffaqiyatli saqlandi! 🎉", Toast.LENGTH_SHORT).show()
             }
         }
-        layout.addView(saveBtn)
+    }
+}
 
-        return layout
+val NoteColors = listOf(
+    0xFFFFF9C4, 0xFFFFCCBC, 0xFFC8E6C9, 0xFFB3E5FC, 0xFFE1BEE7, 0xFFFFFFFF
+)
+
+val Categories = listOf("Barchasi", "Umumiy", "Ish", "O'qish", "Shaxsiy", "G'oyalar")
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MainScreen(viewModel: NoteViewModel = viewModel()) {
+    val notes by viewModel.notes.collectAsState()
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf("Barchasi") }
+    var showAddDialog by remember { mutableStateOf(false) }
+    var noteToEdit by remember { mutableStateOf<Note?>(null) }
+
+    val filteredNotes = notes.filter { note ->
+        val matchesSearch = note.title.contains(searchQuery, true) || note.content.contains(searchQuery, true)
+        val matchesCategory = selectedCategory == "Barchasi" || note.category == selectedCategory
+        matchesSearch && matchesCategory
     }
 
-    private fun startVoiceRecognition() {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "uz-UZ")
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Gapiring, eslatma yozib olaman...")
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("ZiyoNotes Pro", fontWeight = FontWeight.Bold, fontSize = 22.sp) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { noteToEdit = null; showAddDialog = true },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = Color.White,
+                shape = CircleShape
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Yangi eslatma")
+            }
         }
-        try {
-            speechLauncher.launch(intent)
-        } catch (e: Exception) {
-            Toast.makeText(this, "Ovozli qidiruv qo'llab-quvvatlanmaydi", Toast.LENGTH_SHORT).show()
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .background(MaterialTheme.colorScheme.background)
+        ) {
+            // Search Bar
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                placeholder = { Text("Eslatmalarni qidirish...") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                shape = RoundedCornerShape(16.dp),
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = Color.Transparent,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                )
+            )
+
+            // Categories Filter
+            LazyRow(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(Categories) { cat ->
+                    FilterChip(
+                        selected = selectedCategory == cat,
+                        onClick = { selectedCategory = cat },
+                        label = { Text(cat) }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Notes List
+            if (filteredNotes.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("Eslatmalar topilmadi 📭", color = Color.Gray, fontSize = 16.sp)
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(filteredNotes, key = { it.id }) { note ->
+                        NoteItem(
+                            note = note,
+                            onClick = { noteToEdit = note; showAddDialog = true },
+                            onDelete = { viewModel.deleteNote(note) }
+                        )
+                    }
+                }
+            }
+        }
+
+        if (showAddDialog) {
+            AddEditNoteDialog(
+                note = noteToEdit,
+                onDismiss = { showAddDialog = false },
+                onSave = { newNote ->
+                    viewModel.saveNote(newNote)
+                    showAddDialog = false
+                }
+            )
         }
     }
+}
 
-    private fun toggleTheme() {
-        val current = AppCompatDelegate.getDefaultNightMode()
-        if (current == AppCompatDelegate.MODE_NIGHT_YES) {
-            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
-        } else {
-            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
+@Composable
+fun NoteItem(note: Note, onClick: () -> Unit, onDelete: () -> Unit) {
+    val dateStr = remember(note.timestamp) {
+        SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(note.timestamp))
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(note.color))
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = note.title,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = Color.Black,
+                    modifier = Modifier.weight(1f)
+                )
+                if (note.isPinned) {
+                    Icon(Icons.Default.Star, contentDescription = "Muhim", tint = Color(0xFFFF8F00))
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Default.Delete, contentDescription = "O'chirish", tint = Color.DarkGray)
+                }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = note.content,
+                fontSize = 14.sp,
+                color = Color.DarkGray,
+                maxLines = 4
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(text = note.category, fontSize = 12.sp, color = Color.Gray, fontWeight = FontWeight.SemiBold)
+                Text(text = dateStr, fontSize = 12.sp, color = Color.Gray)
+            }
         }
     }
+}
 
-    private fun isDarkMode(): Boolean {
-        return when (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) {
-            Configuration.UI_MODE_NIGHT_YES -> true
-            else -> false
+@Composable
+fun AddEditNoteDialog(note: Note?, onDismiss: () -> Unit, onSave: (Note) -> Unit) {
+    var title by remember { mutableStateOf(note?.title ?: "") }
+    var content by remember { mutableStateOf(note?.content ?: "") }
+    var selectedColor by remember { mutableStateOf(note?.color ?: NoteColors[0]) }
+    var isPinned by remember { mutableStateOf(note?.isPinned ?: false) }
+    var category by remember { mutableStateOf(note?.category ?: "Umumiy") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (note == null) "Yangi eslatma" : "Tahrirlash") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Sarlavha") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = content,
+                    onValueChange = { content = it },
+                    label = { Text("Matn") },
+                    modifier = Modifier.fillMaxWidth().height(120.dp)
+                )
+
+                // Color picker
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(NoteColors) { color ->
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(Color(color))
+                                .clickable { selectedColor = color }
+                        )
+                    }
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = isPinned, onCheckedChange = { isPinned = it })
+                    Text("Muhim sifatida belgilash")
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (title.isNotBlank()) {
+                        onSave(
+                            Note(
+                                id = note?.id ?: 0,
+                                title = title,
+                                content = content,
+                                color = selectedColor,
+                                isPinned = isPinned,
+                                category = category,
+                                timestamp = System.currentTimeMillis()
+                            )
+                        )
+                    }
+                }
+            ) {
+                Text("Saqlash")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Bekor qilish") }
         }
-    }
-
-    private fun createRoundedBg(color: Int): GradientDrawable {
-        return GradientDrawable().apply {
-            cornerRadius = 24f
-            setColor(color)
-        }
-    }
-
-    private fun getFormattedDate(): String {
-        val sdf = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
-        return sdf.format(Date())
-    }
+    )
 }

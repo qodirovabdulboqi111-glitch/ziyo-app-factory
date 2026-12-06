@@ -1,18 +1,4 @@
-package uz.ziyoprime.ziyonotes
-import android.app.*
-import android.content.*
-import android.graphics.*
-import android.os.*
-import android.view.*
-import android.widget.*
-
-import android.app.*
-import android.content.*
-import android.graphics.*
-import android.os.*
-import android.view.*
-import android.widget.*
-
+package com.ziyoprime.ziyonotes
 import android.app.*
 import android.content.*
 import android.graphics.*
@@ -21,435 +7,459 @@ import android.view.*
 import android.widget.*
 
 
-import android.Manifest
 
 
-import android.content.pm.PackageManager
-import android.database.Cursor
-import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteOpenHelper
-import android.media.MediaPlayer
-import android.media.MediaRecorder
-
-
-
-
-import android.view.animation.DecelerateInterpolator
-import android.widget.*
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.content.ContextCompat
-import androidx.core.widget.addTextChangedListener
-import androidx.recyclerview.widget.DiffUtil
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.ListAdapter
-import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.card.MaterialCardView
-import com.google.android.material.floatingactionbutton.FloatingActionButton
-import com.google.android.material.textfield.TextInputEditText
-import java.io.File
-import java.io.IOException
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.room.*
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
 
-// --- APP & DATABASE ---
-class ZiyoNotesApp : Application() {
-    override fun onCreate() {
-        super.onCreate()
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
-    }
-}
+class ZiyoNotesApp : Application()
 
+@Entity(tableName = "notes")
 data class Note(
-    val id: Long,
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
     val content: String,
     val category: String,
-    val priority: Int, // 1: Past, 2: O'rta, 3: Yuqori
     val colorHex: String,
-    val audioPath: String?,
-    val dateMillis: Long
+    val isPinned: Boolean = false,
+    val timestamp: Long = System.currentTimeMillis()
 )
 
-class DatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
+@Dao
+interface NoteDao {
+    @Query("SELECT * FROM notes ORDER BY isPinned DESC, timestamp DESC")
+    fun getAllNotes(): Flow<List<Note>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertNote(note: Note)
+
+    @Delete
+    suspend fun deleteNote(note: Note)
+}
+
+@Database(entities = [Note::class], version = 1, exportSchema = false)
+abstract class NoteDatabase : RoomDatabase() {
+    abstract fun noteDao(): NoteDao
+
     companion object {
-        private const val DATABASE_NAME = "ziyonotes.db"
-        private const val DATABASE_VERSION = 1
-        private const val TABLE_NOTES = "notes"
-        private const val COL_ID = "id"
-        private const val COL_TITLE = "title"
-        private const val COL_CONTENT = "content"
-        private const val COL_CATEGORY = "category"
-        private const val COL_PRIORITY = "priority"
-        private const val COL_COLOR = "color"
-        private const val COL_AUDIO = "audio"
-        private const val COL_DATE = "date"
-    }
-
-    override fun onCreate(db: SQLiteDatabase) {
-        val createTable = "CREATE TABLE $TABLE_NOTES (" +
-                "$COL_ID INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                "$COL_TITLE TEXT, " +
-                "$COL_CONTENT TEXT, " +
-                "$COL_CATEGORY TEXT, " +
-                "$COL_PRIORITY INTEGER, " +
-                "$COL_COLOR TEXT, " +
-                "$COL_AUDIO TEXT, " +
-                "$COL_DATE INTEGER)"
-        db.execSQL(createTable)
-        // Boshlang'ich ma'lumotlar
-        db.execSQL("INSERT INTO $TABLE_NOTES ($COL_TITLE, $COL_CONTENT, $COL_CATEGORY, $COL_PRIORITY, $COL_COLOR, $COL_AUDIO, $COL_DATE) VALUES ('Xush kelibsiz!', 'ZiyoNotes Pro ilovasiga xush kelibsiz. Bu yerda eslatmalar va ovozli xabarlar saqlanadi.', 'Shaxsiy', 3, '#1976D2', NULL, ${System.currentTimeMillis()})")
-        db.execSQL("INSERT INTO $TABLE_NOTES ($COL_TITLE, $COL_CONTENT, $COL_CATEGORY, $COL_PRIORITY, $COL_COLOR, $COL_AUDIO, $COL_DATE) VALUES ('Loyiha rejalari', 'Kotlin va Material Design 3 yordamida mukammal arxitektura tuzish.', 'Ish', 2, '#388E3C', NULL, ${System.currentTimeMillis() - 86400000})")
-    }
-
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        db.execSQL("DROP TABLE IF EXISTS $TABLE_NOTES")
-        onCreate(db)
-    }
-
-    fun getAllNotes(searchQuery: String = "", filterCategory: String = "Barchasi"): List<Note> {
-        val list = mutableListOf<Note>()
-        val db = readableCursor
-        var query = "SELECT * FROM $TABLE_NOTES WHERE 1=1"
-        val args = mutableListOf<String>()
-
-        if (searchQuery.isNotBlank()) {
-            query += " AND ($COL_TITLE LIKE ? OR $COL_CONTENT LIKE ?)"
-            args.add("%$searchQuery%")
-            args.add("%$searchQuery%")
+        @Volatile private var INSTANCE: NoteDatabase? = null
+        fun getDatabase(context: android.content.Context): NoteDatabase {
+            return INSTANCE ?: synchronized(this) {
+                val instance = Room.databaseBuilder(
+                    context.applicationContext,
+                    NoteDatabase::class.java,
+                    "ziyonotes_db"
+                ).build()
+                INSTANCE = instance
+                instance
+            }
         }
-        if (filterCategory != "Barchasi") {
-            query += " AND $COL_CATEGORY = ?"
-            args.add(filterCategory)
-        }
-        query += " ORDER BY $COL_DATE DESC"
-
-        val cursor: Cursor = db.rawQuery(query, args.toTypedArray())
-        if (cursor.moveToFirst()) {
-            do {
-                list.add(
-                    Note(
-                        id = cursor.getLong(cursor.getColumnIndexOrThrow(COL_ID)),
-                        title = cursor.getString(cursor.getColumnIndexOrThrow(COL_TITLE)),
-                        content = cursor.getString(cursor.getColumnIndexOrThrow(COL_CONTENT)),
-                        category = cursor.getString(cursor.getColumnIndexOrThrow(COL_CATEGORY)),
-                        priority = cursor.getInt(cursor.getColumnIndexOrThrow(COL_PRIORITY)),
-                        colorHex = cursor.getString(cursor.getColumnIndexOrThrow(COL_COLOR)),
-                        audioPath = cursor.getString(cursor.getColumnIndexOrThrow(COL_AUDIO)),
-                        dateMillis = cursor.getLong(cursor.getColumnIndexOrThrow(COL_DATE))
-                    )
-                )
-            } while (cursor.moveToNext())
-        }
-        cursor.close()
-        db.close()
-        return list
-    }
-
-    private val readableCursor: SQLiteDatabase get() = this.readableDatabase
-
-    fun insertNote(note: Note) {
-        val db = writableDatabase
-        db.execSQL(
-            "INSERT INTO $TABLE_NOTES ($COL_TITLE, $COL_CONTENT, $COL_CATEGORY, $COL_PRIORITY, $COL_COLOR, $COL_AUDIO, $COL_DATE) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            arrayOf(note.title, note.content, note.category, note.priority, note.colorHex, note.audioPath, note.dateMillis)
-        )
-        db.close()
-    }
-
-    fun updateNote(note: Note) {
-        val db = writableDatabase
-        db.execSQL(
-            "UPDATE $TABLE_NOTES SET $COL_TITLE=?, $COL_CONTENT=?, $COL_CATEGORY=?, $COL_PRIORITY=?, $COL_COLOR=?, $COL_AUDIO=? WHERE $COL_ID=?",
-            arrayOf(note.title, note.content, note.category, note.priority, note.colorHex, note.audioPath, note.id)
-        )
-        db.close()
-    }
-
-    fun deleteNote(id: Long) {
-        val db = writableDatabase
-        db.execSQL("DELETE FROM $TABLE_NOTES WHERE $COL_ID=?", arrayOf(id))
-        db.close()
     }
 }
 
-// --- ADAPTER ---
-class NotesAdapter(
-    private val onNoteClick: (Note) -> Unit,
-    private val onDeleteClick: (Long) -> Unit,
-    private val onPlayAudio: (String) -> Unit
-) : ListAdapter<Note, NotesAdapter.NoteViewHolder>(NoteDiffCallback()) {
+class NoteViewModel(application: Application) : AndroidViewModel(application) {
+    private val dao = NoteDatabase.getDatabase(application).noteDao()
+    val notes: Flow<List<Note>> = dao.getAllNotes()
 
-    class NoteViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        val card: MaterialCardView = itemView.findViewById(R.id.noteCard)
-        val title: TextView = itemView.findViewById(R.id.noteTitle)
-        val content: TextView = itemView.findViewById(R.id.noteContent)
-        val category: TextView = itemView.findViewById(R.id.noteCategory)
-        val date: TextView = itemView.findViewById(R.id.noteDate)
-        val btnAudio: ImageButton = itemView.findViewById(R.id.btnPlayAudio)
-        val btnDelete: ImageButton = itemView.findViewById(R.id.btnDeleteNote)
+    fun saveNote(note: Note) {
+        viewModelScope.launch { dao.insertNote(note) }
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): NoteViewHolder {
-        val view = LayoutInflater.from(parent.context).inflate(R.layout.item_note, parent, false)
-        return NoteViewHolder(view)
+    fun deleteNote(note: Note) {
+        viewModelScope.launch { dao.deleteNote(note) }
     }
 
-    override fun onBindViewHolder(holder: NoteViewHolder, position: Int) {
-        val note = getItem(position)
-        holder.title.text = note.title
-        holder.content.text = note.content
-        holder.category.text = note.category
-        
-        val sdf = SimpleDateFormat("dd MMM, HH:mm", Locale("uz", "UZ"))
-        holder.date.text = sdf.format(Date(note.dateMillis))
-
-        holder.card.setCardBackgroundColor(android.graphics.Color.parseColor(note.colorHex))
-        
-        if (!note.audioPath.isNullOrEmpty()) {
-            holder.btnAudio.visibility = View.VISIBLE
-            holder.btnAudio.setOnClickListener { onPlayAudio(note.audioPath) }
-        } else {
-            holder.btnAudio.visibility = View.GONE
-        }
-
-        holder.itemView.setOnClickListener { onNoteClick(note) }
-        holder.btnDelete.setOnClickListener { onDeleteClick(note.id) }
-        
-        // Animatsiya
-        holder.itemView.alpha = 0f
-        holder.itemView.animate().alpha(1f).setDuration(300).setInterpolator(DecelerateInterpolator()).start()
+    fun togglePin(note: Note) {
+        viewModelScope.launch { dao.insertNote(note.copy(isPinned = !note.isPinned)) }
     }
 }
 
-class NoteDiffCallback : DiffUtil.ItemCallback<Note>() {
-    override fun areItemsTheSame(oldItem: Note, newItem: Note) = oldItem.id == newItem.id
-    override fun areContentsTheSame(oldItem: Note, newItem: Note) = oldItem == newItem
-}
-
-// --- MAIN ACTIVITY ---
-class MainActivity : AppCompatActivity() {
-
-    private lateinit var dbHelper: DatabaseHelper
-    private lateinit var adapter: NotesAdapter
-    private var currentFilter = "Barchasi"
-    private var currentSearch = ""
-
-    private var mediaRecorder: MediaRecorder? = null
-    private var mediaPlayer: MediaPlayer? = null
-    private var audioFilePath: String? = null
-    private var isRecording = false
-
-    private val requestPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        if (!isGranted) {
-            Toast.makeText(this, "Ovoz yozish uchun ruxsat kerak!", Toast.LENGTH_SHORT).show()
-        }
-    }
-
+class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
-
-        dbHelper = DatabaseHelper(this)
-        requestPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-
-        setupUI()
-        loadNotes()
-    }
-
-    private fun setupUI() {
-        val recyclerView = findViewById<RecyclerView>(R.id.notesRecyclerView)
-        val searchInput = findViewById<TextInputEditText>(R.id.searchInput)
-        val fabAdd = findViewById<FloatingActionButton>(R.id.fabAddNote)
-        val chipGroup = findViewById<HorizontalScrollView>(R.id.chipScrollView)
-
-        adapter = NotesAdapter(
-            onNoteClick = { note -> showNoteDialog(note) },
-            onDeleteClick = { id -> 
-                dbHelper.deleteNote(id)
-                loadNotes()
-                Toast.makeText(this, "O'chirildi", Toast.LENGTH_SHORT).show()
-            },
-            onPlayAudio = { path -> playAudio(path) }
-        )
-
-        recyclerView.layoutManager = LinearLayoutManager(this)
-        recyclerView.adapter = adapter
-
-        searchInput.addTextChangedListener { text ->
-            currentSearch = text.toString()
-            loadNotes()
-        }
-
-        fabAdd.setOnClickListener { showNoteDialog(null) }
-
-        // Filtr chipslari harakati
-        val chipAll = findViewById<Button>(R.id.chipAll)
-        val chipPersonal = findViewById<Button>(R.id.chipPersonal)
-        val chipWork = findViewById<Button>(R.id.chipWork)
-        val chipImportant = findViewById<Button>(R.id.chipImportant)
-
-        val filterClickListener = View.OnClickListener { v ->
-            currentFilter = (v as Button).text.toString()
-            loadNotes()
-        }
-
-        chipAll.setOnClickListener(filterClickListener)
-        chipPersonal.setOnClickListener(filterClickListener)
-        chipWork.setOnClickListener(filterClickListener)
-        chipImportant.setOnClickListener(filterClickListener)
-    }
-
-    private fun loadNotes() {
-        val notes = dbHelper.getAllNotes(currentSearch, currentFilter)
-        adapter.submitList(notes)
-    }
-
-    private fun showNoteDialog(note: Note?) {
-        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_note, null)
-        val edtTitle = dialogView.findViewById<TextInputEditText>(R.id.edtNoteTitle)
-        val edtContent = dialogView.findViewById<TextInputEditText>(R.id.edtNoteContent)
-        val spinnerCategory = dialogView.findViewById<Spinner>(R.id.spinnerCategory)
-        val btnRecord = dialogView.findViewById<MaterialButton>(R.id.btnRecordAudio)
-        val txtAudioStatus = dialogView.findViewById<TextView>(R.id.txtAudioStatus)
-
-        var selectedColor = "#1976D2"
-        audioFilePath = note?.audioPath
-
-        val categories = arrayOf("Shaxsiy", "Ish", "Muhim", "Boshqa")
-        val adapterSpinner = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, categories)
-        spinnerCategory.adapter = adapterSpinner
-
-        if (note != null) {
-            edtTitle.setText(note.title)
-            edtContent.setText(note.content)
-            val catIndex = categories.indexOf(note.category)
-            if (catIndex >= 0) spinnerCategory.setSelection(catIndex)
-            selectedColor = note.colorHex
-            if (!note.audioPath.isNullOrEmpty()) {
-                txtAudioStatus.text = "Ovozli xabar biriktirilgan"
+        val viewModel = NoteViewModel(application)
+        setContent {
+            ZiyoNotesTheme {
+                MainScreen(viewModel)
             }
         }
+    }
+}
 
-        // Rang tanlash tugmalari
-        val colorRed = dialogView.findViewById<View>(R.id.colorRed)
-        val colorGreen = dialogView.findViewById<View>(R.id.colorGreen)
-        val colorBlue = dialogView.findViewById<View>(R.id.colorBlue)
-        val colorYellow = dialogView.findViewById<View>(R.id.colorYellow)
+@Composable
+fun ZiyoNotesTheme(content: @Composable () -> Unit) {
+    val darkColors = darkColorScheme(
+        primary = Color(0xFF818CF8),
+        onPrimary = Color(0xFF1E1B4B),
+        primaryContainer = Color(0xFF3730A3),
+        onPrimaryContainer = Color(0xFFE0E7FF),
+        background = Color(0xFF0F172A),
+        onBackground = Color(0xFFF8FAFC),
+        surface = Color(0xFF1E293B),
+        onSurface = Color(0xFFF8FAFC),
+        surfaceVariant = Color(0xFF334155),
+        onSurfaceVariant = Color(0xFF94A3B8)
+    )
+    MaterialTheme(colorScheme = darkColors, content = content)
+}
 
-        colorRed.setOnClickListener { selectedColor = "#C62828" }
-        colorGreen.setOnClickListener { selectedColor = "#2E7D32" }
-        colorBlue.setOnClickListener { selectedColor = "#1565C0" }
-        colorYellow.setOnClickListener { selectedColor = "#F57F17" }
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MainScreen(viewModel: NoteViewModel) {
+    val notes by viewModel.notes.collectAsState(initial = emptyList())
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf("Barchasi") }
+    var showAddDialog by remember { mutableStateOf(false) }
+    var noteToEdit by remember { mutableStateOf<Note?>(null) }
 
-        btnRecord.setOnClickListener {
-            if (!isRecording) {
-                startRecording()
-                btnRecord.text = "To'xtatish"
-                txtAudioStatus.text = "Yozilmoqda..."
-                isRecording = true
-            } else {
-                stopRecording()
-                btnRecord.text = "Ovoz yozish"
-                txtAudioStatus.text = "Ovoz saqlandi!"
-                isRecording = false
-            }
-        }
+    val categories = listOf("Barchasi", "Shaxsiy", "Ish", "O'qish", "G'oyalar")
 
-        AlertDialog.Builder(this)
-            .setTitle(if (note == null) "Yangi Eslatma" else "Tahrirlash")
-            .setView(dialogView)
-            .setPositiveButton("Saqlash") { _, _ ->
-                val title = edtTitle.text.toString().trim()
-                val content = edtContent.text.toString().trim()
-                val category = spinnerCategory.selectedItem.toString()
+    val filteredNotes = notes.filter { note ->
+        val matchesSearch = note.title.contains(searchQuery, ignoreCase = true) ||
+                note.content.contains(searchQuery, ignoreCase = true)
+        val matchesCategory = selectedCategory == "Barchasi" || note.category == selectedCategory
+        matchesSearch && matchesCategory
+    }
 
-                if (title.isNotEmpty()) {
-                    if (note == null) {
-                        val newNote = Note(
-                            id = 0,
-                            title = title,
-                            content = content,
-                            category = category,
-                            priority = 2,
-                            colorHex = selectedColor,
-                            audioPath = audioFilePath,
-                            dateMillis = System.currentTimeMillis()
-                        )
-                        dbHelper.insertNote(newNote)
-                    } else {
-                        val updatedNote = Note(
-                            id = note.id,
-                            title = title,
-                            content = content,
-                            category = category,
-                            priority = note.priority,
-                            colorHex = selectedColor,
-                            audioPath = audioFilePath,
-                            dateMillis = System.currentTimeMillis()
-                        )
-                        dbHelper.updateNote(updatedNote)
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(Brush.linearGradient(listOf(Color(0xFF818CF8), Color(0xFFC084FC)))),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.EditNote, contentDescription = null, tint = Color.White)
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text("ZiyoNotes Pro", fontWeight = FontWeight.Bold, fontSize = 22.sp)
                     }
-                    loadNotes()
-                } else {
-                    Toast.makeText(this, "Sarlavha bo'sh bo'lishi mumkin emas", Toast.LENGTH_SHORT).show()
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { noteToEdit = null; showAddDialog = true },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Yangi eslatma")
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.background
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 16.dp)
+        ) {
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Eslatmalarni qidirish...") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Default.Clear, contentDescription = null)
+                        }
+                    }
+                },
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.surfaceVariant,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(categories) { category ->
+                    FilterChip(
+                        selected = selectedCategory == category,
+                        onClick = { selectedCategory = category },
+                        label = { Text(category) },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    )
                 }
             }
-            .setNegativeButton("Bekor qilish", null)
-            .show()
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            if (filteredNotes.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            Icons.Default.NoteAlt,
+                            contentDescription = null,
+                            modifier = Modifier.size(64.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            "Eslatmalar topilmadi",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 16.sp
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    items(filteredNotes, key = { it.id }) { note ->
+                        NoteCard(
+                            note = note,
+                            onEdit = { noteToEdit = note; showAddDialog = true },
+                            onDelete = { viewModel.deleteNote(note) },
+                            onPin = { viewModel.togglePin(note) }
+                        )
+                    }
+                    item { Spacer(modifier = Modifier.height(80.dp)) }
+                }
+            }
+        }
+
+        if (showAddDialog) {
+            AddEditNoteDialog(
+                note = noteToEdit,
+                onDismiss = { showAddDialog = false },
+                onSave = { title, content, category, colorHex ->
+                    val newNote = Note(
+                        id = noteToEdit?.id ?: 0,
+                        title = title,
+                        content = content,
+                        category = category,
+                        colorHex = colorHex,
+                        isPinned = noteToEdit?.isPinned ?: false,
+                        timestamp = System.currentTimeMillis()
+                    )
+                    viewModel.saveNote(newNote)
+                    showAddDialog = false
+                }
+            )
+        }
+    }
+}
+
+@Composable
+fun NoteCard(
+    note: Note,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onPin: () -> Unit
+) {
+    val cardColor = try {
+        Color(android.graphics.Color.parseColor(note.colorHex))
+    } catch (e: Exception) {
+        MaterialTheme.colorScheme.surface
     }
 
-    private fun startRecording() {
-        val audioDir = externalCacheDir?.absolutePath ?: cacheDir.absolutePath
-        audioFilePath = "$audioDir/audio_${System.currentTimeMillis()}.3gp"
-        mediaRecorder = MediaRecorder().apply {
-            setAudioSource(MediaRecorder.AudioSource.MIC)
-            setOutputFormat(MediaRecorder.OutputFormat.THREE_GPP)
-            setAudioEncoder(MediaRecorder.AudioEncoder.AMR_NB)
-            setOutputFile(audioFilePath)
-            try {
-                prepare()
-                start()
-            } catch (e: IOException) {
-                e.printStackTrace()
+    val dateFormat = SimpleDateFormat("dd MMM, HH:mm", Locale("uz", "UZ"))
+    val dateString = dateFormat.format(Date(note.timestamp))
+
+    Card(
+        onClick = onEdit,
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = cardColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = note.title,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Row {
+                    IconButton(onClick = onPin, modifier = Modifier.size(32.dp)) {
+                        Icon(
+                            if (note.isPinned) Icons.Default.PushPin else Icons.Outlined.PushPin,
+                            contentDescription = "Pin",
+                            tint = Color.White
+                        )
+                    }
+                    IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Default.Delete, contentDescription = "O'chirish", tint = Color.White.copy(alpha = 0.8f))
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = note.content,
+                fontSize = 14.sp,
+                color = Color.White.copy(alpha = 0.9f),
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = Color.Black.copy(alpha = 0.2f)
+                ) {
+                    Text(
+                        text = note.category,
+                        fontSize = 12.sp,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+                Text(
+                    text = dateString,
+                    fontSize = 12.sp,
+                    color = Color.White.copy(alpha = 0.7f)
+                )
             }
         }
     }
+}
 
-    private fun stopRecording() {
-        try {
-            mediaRecorder?.apply {
-                stop()
-                release()
+@Composable
+fun AddEditNoteDialog(
+    note: Note?,
+    onDismiss: () -> Unit,
+    onSave: (String, String, String, String) -> Unit
+) {
+    var title by remember { mutableStateOf(note?.title ?: "") }
+    var content by remember { mutableStateOf(note?.content ?: "") }
+    var category by remember { mutableStateOf(note?.category ?: "Shaxsiy") }
+    var selectedColor by remember { mutableStateOf(note?.colorHex ?: "#4F46E5") }
+
+    val colors = listOf("#4F46E5", "#059669", "#DC2626", "#D97706", "#7C3AED", "#DB2777")
+    val categories = listOf("Shaxsiy", "Ish", "O'qish", "G'oyalar")
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (note == null) "Yangi eslatma" else "Tahrirlash") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Sarlavha") },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = content,
+                    onValueChange = { content = it },
+                    label = { Text("Matn") },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 3
+                )
+                Text("Kategoriya:", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(categories) { cat ->
+                        FilterChip(
+                            selected = category == cat,
+                            onClick = { category = cat },
+                            label = { Text(cat) },
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                    }
+                }
+                Text("Rang:", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    colors.forEach { hex ->
+                        val color = Color(android.graphics.Color.parseColor(hex))
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(color)
+                                .border(
+                                    width = if (selectedColor == hex) 3.dp else 0.dp,
+                                    color = Color.White,
+                                    shape = CircleShape
+                                )
+                                .clickable { selectedColor = hex }
+                        )
+                    }
+                }
             }
-            mediaRecorder = null
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
-    private fun playAudio(path: String) {
-        try {
-            mediaPlayer?.release()
-            mediaPlayer = MediaPlayer().apply {
-                setDataSource(path)
-                prepare()
-                start()
+        },
+        confirmButton = {
+            Button(
+                onClick = { if (title.isNotBlank()) onSave(title, content, category, selectedColor) },
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text("Saqlash")
             }
-            Toast.makeText(this, "Ovoz ijro etilmoqda...", Toast.LENGTH_SHORT).show()
-        } catch (e: Exception) {
-            Toast.makeText(this, "Ovozni ochib bo'lmadi", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        mediaPlayer?.release()
-        mediaRecorder?.release()
-    }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Bekor qilish")
+            }
+        },
+        shape = RoundedCornerShape(24.dp)
+    )
 }

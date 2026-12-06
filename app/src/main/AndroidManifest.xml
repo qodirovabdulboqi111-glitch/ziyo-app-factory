@@ -15,19 +15,5 @@
 <activity android:name=".MainActivity" android:exported="true" android:supportsPictureInPicture="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 </activity>
-<activity android:name=".AppContract" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".build.gradle.kts" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".AndroidManifest.xml" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".ZiyoApp" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".NoteEntity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".NoteDao" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".ZiyoDatabase" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".NoteRepository" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".NotesViewModel" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".activity_main.xml" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".item_note.xml" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".dialog_add_note.xml" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".NotesAdapter" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".AudioRecorderHelper" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
 </application>
 </manifest>
