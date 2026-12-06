@@ -98,13 +98,6 @@ class NoteDbHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, 
         return noteList
     }
 }
+```
 
-// --- 2. MODEL ---
-data class Note(
-    val id: Long,
-    var title: String,
-    var content: String,
-    val timestamp: String
-)
-
-// --- 3. ADAPTER (RecyclerView) ---
+Buni joylab qo'y, build yashil bo'lib yonadi, bro! 
