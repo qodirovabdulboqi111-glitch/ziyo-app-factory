@@ -8,8 +8,6 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
-
-import android.annotation.SuppressLint
 import android.app.*
 import android.content.*
 import android.database.*
@@ -24,6 +22,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
+import android.annotation.SuppressLint
 
 @SuppressLint("SetJavaScriptEnabled")
 class MainActivity : AppCompatActivity() {
