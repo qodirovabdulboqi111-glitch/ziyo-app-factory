@@ -13,6 +13,13 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.view.*
+import android.widget.*
+
 
 
 
@@ -20,7 +27,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 class AppDatabase(context: Context) : SQLiteOpenHelper(
-    context.getDatabasePath(DATABASE_NAME).apply { parentFile?.mkdirs() }.apply { parentFile?.mkdirs() }.let {
+    context.getDatabasePath(DATABASE_NAME).apply { parentFile?.mkdirs() }.apply { parentFile?.mkdirs() }.apply { parentFile?.mkdirs() }.let {
         it.parentFile?.mkdirs()
         it.absolutePath
     },

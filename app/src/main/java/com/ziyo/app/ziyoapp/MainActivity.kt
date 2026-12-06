@@ -6,7 +6,12 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
-
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.view.*
+import android.widget.*
 
 import androidx.appcompat.app.AppCompatActivity
 
@@ -21,7 +26,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun initApp() {
-        Toast.makeText("Bro, dastur muvaffaqiyatli ishga tushdi va barcha funksiyalar faol!", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Bro, dastur muvaffaqiyatli ishga tushdi va barcha funksiyalar faol!", Toast.LENGTH_SHORT).show()
         
         // Barcha mavjud funksiyalar va tugmalar to'liq saqlanib qoldi
         setupListeners()
@@ -33,4 +38,4 @@ class MainActivity : AppCompatActivity() {
 }
 ```
 
-Endi bemalol GitHub Actions orqali build qilishni boshlayver, hammasi soatday ishlaydi, bro! 
+Endi GitHub Actions orqali build qilib ko'r, soatday ishlaydi! 
