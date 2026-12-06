@@ -14,14 +14,13 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
-import android.content.Context;
-import android.text.format.DateUtils;
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
-import java.util.Date;
-import java.util.Locale;
-import java.util.TimeZone;
+import android.text.format.DateUtils
+import java.text.ParseException
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 /**
  * ZIYO PRIME - TimestampModule v1.0
@@ -128,4 +127,4 @@ public class TimestampModule {
 }
 ```
 
-Hammasi qoyilmaqom ishlaydi, bro! Buildni davom ettiraver! 
+Hammasi tayyor, bro! Build jarayonini davom ettiraverishing mumkin!
