@@ -6,6 +6,7 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
+
 import android.app.*
 import android.content.*
 import android.graphics.*
@@ -48,9 +49,9 @@ class NoteSearchModule(private val dbHelper: NoteDbHelper, private val container
     private fun filterNotes(query: String, onReload: () -> Unit) {
         container.removeAllViews()
         val allNotes = dbHelper.getAllNotes()
-        val filtered = allNotes.filter { 
-            it["title"]!!.contains(query, ignoreCase = true) || 
-            it["content"]!!.contains(query, ignoreCase = true) 
+        val filtered = allNotes.filter { note ->
+            (note["title"]?.contains(query, ignoreCase = true) == true) || 
+            (note["content"]?.contains(query, ignoreCase = true) == true)
         }
         
         for (note in filtered) {
@@ -94,7 +95,7 @@ class NoteSearchModule(private val dbHelper: NoteDbHelper, private val container
                 setBackgroundColor(Color.parseColor("#D32F2F"))
                 setTextColor(Color.WHITE)
                 setOnClickListener {
-                    dbHelper.deleteNote(note["id"]!!)
+                    note["id"]?.let { id -> dbHelper.deleteNote(id) }
                     onReload()
                 }
             }
