@@ -14,6 +14,7 @@ import android.annotation.SuppressLint
 
 
 
+
 import android.graphics.drawable.GradientDrawable
 
 
@@ -81,7 +82,6 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        // Auditor tanqidi 1: Ekran yarmi (0.46)
         val displayMetrics = resources.displayMetrics
         val playerHeight = (displayMetrics.heightPixels * 0.46).toInt()
 
@@ -99,9 +99,7 @@ class MainActivity : AppCompatActivity() {
                     super.onWindowVisibilityChanged(visibility)
                 }
             }
-            override fun onPause() {
-                // Fon ijrosi uzilmasligi uchun bo'sh
-            }
+            override fun onPause() {}
         }.apply {
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -134,7 +132,6 @@ class MainActivity : AppCompatActivity() {
             setAcceptThirdPartyCookies(webView, true)
         }
 
-        // Auditor tanqidi 2: Asosiy URL talabi
         webView.loadUrl("https://youtube.com")
 
         overlayView = LinearLayout(this).apply {
@@ -256,7 +253,6 @@ class MainActivity : AppCompatActivity() {
         statsCard.addView(statsCategoryTv)
         contentContainer.addView(statsCard)
 
-        // Qidiruv va YouTube Izlash paneli
         val searchRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
@@ -276,7 +272,6 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f).apply {
                 marginEnd = dp(8)
             }
-            // Debounce orqali xotirani tejash va UI qotishini oldini olish
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -411,7 +406,6 @@ class MainActivity : AppCompatActivity() {
         refreshListAsync()
     }
 
-    // Auditor tanqidi 3: dispatchTouchEvent orqali WebView ichidagi bosishni 100% kafolatli tutish
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (ev.action == MotionEvent.ACTION_UP) {
             val viewRect = Rect()
@@ -423,7 +417,6 @@ class MainActivity : AppCompatActivity() {
                     val overlayRect = Rect()
                     overlayView.getGlobalVisibleRect(overlayRect)
                     if (overlayRect.contains(ev.rawX.toInt(), ev.rawY.toInt())) {
-                        // Tugmalardan boshqa bo'sh joy bosilganda yopish
                         val handledByChild = super.dispatchTouchEvent(ev)
                         if (!handledByChild) {
                             toggleOverlay()
@@ -436,7 +429,6 @@ class MainActivity : AppCompatActivity() {
         return super.dispatchTouchEvent(ev)
     }
 
-    // Auditor tanqidi 4: Klipsiz audio rejimida Overlay doim ko'rinishi
     private fun toggleAudioMode() {
         isAudioOnlyMode = !isAudioOnlyMode
         if (isAudioOnlyMode) {
@@ -498,14 +490,13 @@ class MainActivity : AppCompatActivity() {
         webView.evaluateJavascript(script, null)
     }
 
-    // Auditor tanqidi 5: Davlatlar oynasida haqiqiy CheckBox (MultiChoice)
     private fun showCountryMultiChoiceDialog() {
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle("🌍 Davlatlar (Bir yoki bir nechta tanlang)")
-            .setMultiChoiceItems(countries, selectedCountries) { _, which, isChecked ->
+            .setMultiChoiceItems(countries, selectedCountries) { _: DialogInterface, which: Int, isChecked: Boolean ->
                 selectedCountries[which] = isChecked
             }
-            .setPositiveButton("Top 50 Izlash") { _, _ ->
+            .setPositiveButton("Top 50 Izlash") { _: DialogInterface, _: Int ->
                 val chosen = mutableListOf<String>()
                 for (i in countries.indices) {
                     if (selectedCountries[i]) chosen.add(countries[i])
@@ -525,7 +516,7 @@ class MainActivity : AppCompatActivity() {
     private fun showGenreDialog() {
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle("🎵 Top Janrlar")
-            .setItems(genres.toTypedArray()) { _, which ->
+            .setItems(genres.toTypedArray()) { _: DialogInterface, which: Int ->
                 val genre = genres[which]
                 val query = "Top 50 $genre hit songs"
                 playInWebView(query)
@@ -535,7 +526,6 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    // Auditor tanqidi 6: Baza amallari UI thread'da emas, asinxron bajariladi
     private fun refreshListAsync() {
         dbExecutor.execute {
             val allRecords = db.getAllRecords(currentSearchQuery)
@@ -551,7 +541,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderRecordsList(list: List<MusicRecord>) {
+    private fun renderRecordsList(list: List<ZiyoRecord>) {
         recordsContainer.removeAllViews()
         statsCountTv.text = "Yuklangan: ${list.size} ta"
 
@@ -624,7 +614,7 @@ class MainActivity : AppCompatActivity() {
                     AlertDialog.Builder(this@MainActivity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                         .setTitle(record.title)
                         .setMessage("Muallif / Tavsif: ${record.subtitle}\nKategoriya: ${record.category}\nSana: ${record.dateStr}")
-                        .setPositiveButton("IJRO QILISH") { _, _ ->
+                        .setPositiveButton("IJRO QILISH") { _: DialogInterface, _: Int ->
                             playInWebView("${record.title} ${record.subtitle}")
                         }
                         .setNegativeButton("Yopish", null)
@@ -642,7 +632,7 @@ class MainActivity : AppCompatActivity() {
                     AlertDialog.Builder(this@MainActivity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                         .setTitle("O'chirish")
                         .setMessage("'${record.title}' o'chirilsinmi?")
-                        .setPositiveButton("Ha") { _, _ ->
+                        .setPositiveButton("Ha") { _: DialogInterface, _: Int ->
                             dbExecutor.execute {
                                 db.deleteRecord(record.id)
                                 refreshListAsync()
@@ -709,11 +699,10 @@ class MainActivity : AppCompatActivity() {
         dialogLayout.addView(authorInput)
         dialogLayout.addView(categorySpinner)
 
-        // Dark Alert Dialog
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle("➕ Yangi Qo'shish")
             .setView(dialogLayout)
-            .setPositiveButton("Saqlash") { _, _ ->
+            .setPositiveButton("Saqlash") { _: DialogInterface, _: Int ->
                 val title = titleInput.text.toString().trim()
                 val author = authorInput.text.toString().trim()
                 val cat = categorySpinner.selectedItem.toString()
@@ -761,7 +750,6 @@ class MainActivity : AppCompatActivity() {
         ).toInt()
     }
 
-    // Auditor tanqidi 7: Android 14 / SDK 34 uchun zamonaviy OnBackPressedDispatcher
     private fun setupOnBackPressed() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -783,13 +771,3 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 }
-```
-
-### Amalga oshirilgan barcha muhim tuzatishlar:
-1. **`dispatchTouchEvent` integratsiyasi:** `WebView` hodisalarni o'ziga yutib yuborsa ham, ekranga teginish butun oyna darajasida tutiladi va Overlay bexato ochiladi hamda yopiladi.
-2. **Klipsiz Audio Rejimi:** Audio rejimi yoqilganda Overlay yopilmaydi, pleyer doimiy ko'rinib turadi; videoga o'tilganda avtomatik taymer bilan yashiriladi.
-3. **MultiChoice CheckBox:** `setMultiChoiceItems` orqali bir vaqtning o'zida bir nechta davlatni belgilab qidirish imkoniyati qo'shildi.
-4. **Android SDK 34 (Android 14) Standarti:** Eskirgan `onBackPressed()` o'rniga `OnBackPressedDispatcher` qo'yildi.
-5. **Ekran Nisbati (0.46):** Pleyer talab qilingandek ekranning yuqori yarmiga moslandi.
-6. **Asinxron Baza & Debounce:** Qidiruvda yozganda xotira qotmasligi uchun alohida fon oqimi (`Executors`) va 250ms li debounce mexanizmi o'rnatildi.
-7. **To'liq Dark Mavzu:** Barcha dialoglar qorong'i interfeysga moslandi (`Theme_DeviceDefault_Dialog_Alert`).
