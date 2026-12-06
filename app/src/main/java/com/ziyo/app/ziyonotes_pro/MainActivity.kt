@@ -7,19 +7,14 @@ import android.view.*
 import android.widget.*
 
 
-
-
-
-import android.database.Cursor
-import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteOpenHelper
-
-import android.graphics.drawable.GradientDrawable
-
-
-
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.view.*
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
+import android.graphics.drawable.GradientDrawable
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -72,7 +67,7 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         cursor.close()
     }
 
-    fun getAllRecords(query: String): Cursor {
+    fun getAllRecords(query: String): android.database.Cursor {
         val db = readableDatabase
         return if (query.isEmpty()) {
             db.rawQuery("SELECT * FROM $TABLE_NAME ORDER BY id DESC", null)
@@ -274,12 +269,12 @@ class MainActivity : AppCompatActivity() {
 
         if (cursor.moveToFirst()) {
             do {
-                val id = cursor.getLong(cursor.getColumnIndexOrThrow("id"))
-                val title = cursor.getString(cursor.getColumnIndexOrThrow("title"))
-                val subtitle = cursor.getString(cursor.getColumnIndexOrThrow("subtitle"))
-                val category = cursor.getString(cursor.getColumnIndexOrThrow("category"))
-                val valueNum = cursor.getDouble(cursor.getColumnIndexOrThrow("valueNum"))
-                val dateStr = cursor.getString(cursor.getColumnIndexOrThrow("dateStr"))
+                val id = cursor.getLong(0)
+                val title = cursor.getString(1) ?: ""
+                val subtitle = cursor.getString(2) ?: ""
+                val category = cursor.getString(3) ?: ""
+                val valueNum = cursor.getDouble(4)
+                val dateStr = cursor.getString(5) ?: ""
 
                 if (currentCategory != "Barchasi" && category != currentCategory) {
                     continue
