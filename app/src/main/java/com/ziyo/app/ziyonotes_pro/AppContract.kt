@@ -1,18 +1,4 @@
-package com.ziyo.app.ziyonotes_pro
-import android.app.*
-import android.content.*
-import android.graphics.*
-import android.os.*
-import android.view.*
-import android.widget.*
-
-import android.app.*
-import android.content.*
-import android.graphics.*
-import android.os.*
-import android.view.*
-import android.widget.*
-
+package dev.ziyoprime.app
 import android.app.*
 import android.content.*
 import android.graphics.*
@@ -21,188 +7,291 @@ import android.view.*
 import android.widget.*
 
 
-
-import androidx.compose.runtime.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import org.json.JSONArray
-import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.*
 
-// --- DATA MODELS ---
-data class Note(
+// --- DATA & STATE ---
+data class TaskItem(
     val id: String = UUID.randomUUID().toString(),
     val title: String,
-    val content: String,
-    val category: String = "Umumiy",
-    val colorIndex: Int = 0,
-    val isPinned: Boolean = false,
-    val timestamp: Long = System.currentTimeMillis()
-) {
-    fun getFormattedDate(): String {
-        val sdf = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("uz"))
-        return sdf.format(Date(timestamp))
+    val category: String,
+    val isCompleted: Boolean = false,
+    val date: String = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(Date())
+)
+
+class TaskViewModel {
+    private val _tasks = MutableStateFlow(
+        listOf(
+            TaskItem(title = "Ziyo Prime bilan Android APK yig'ish", category = "Dasturlash", isCompleted = true),
+            TaskItem(title = "Kotlin Compose UI modullarini sinovdan o'tkazish", category = "Dasturlash"),
+            TaskItem(title = "10,000 qadam yurish va suv ichish", category = "Salomatlik"),
+            TaskItem(title = "AI arxitekturasi bo'yicha kitob o'qish", category = "Shaxsiy"),
+            TaskItem(title = "Yangi loyiha uchun dizayn konseptini tuzish", category = "Dizayn")
+        )
+    )
+    val tasks: StateFlow<List<TaskItem>> = _tasks.asStateFlow()
+
+    private val _filter = MutableStateFlow("Hammasi")
+    val filter: StateFlow<String> = _filter.asStateFlow()
+
+    fun addTask(title: String, category: String) {
+        if (title.isBlank()) return
+        val newTask = TaskItem(title = title, category = category)
+        _tasks.value = listOf(newTask) + _tasks.value
     }
-}
 
-enum class NoteCategory(val displayName: String) {
-    ALL("Barchasi"),
-    IMPORTANT("Muhim"),
-    WORK("Ish"),
-    PERSONAL("Shaxsiy"),
-    IDEAS("G'oyalar")
-}
-
-// --- LOCAL STORAGE MANAGER (SharedPreferences) ---
-class NotesRepository(context: Context) {
-    private val prefs = context.getSharedPreferences("ziyo_notes_prefs", Context.MODE_PRIVATE)
-    private val KEY_NOTES = "saved_notes_json"
-
-    fun loadNotes(): List<Note> {
-        val jsonString = prefs.getString(KEY_NOTES, null) ?: return getInitialNotes()
-        return try {
-            val jsonArray = JSONArray(jsonString)
-            val list = mutableListOf<Note>()
-            for (i in 0 until jsonArray.length()) {
-                val obj = jsonArray.getJSONObject(i)
-                list.add(
-                    Note(
-                        id = obj.getString("id"),
-                        title = obj.getString("title"),
-                        content = obj.getString("content"),
-                        category = obj.getString("category"),
-                        colorIndex = obj.getInt("colorIndex"),
-                        isPinned = obj.getBoolean("isPinned"),
-                        timestamp = obj.getLong("timestamp")
-                    )
-                )
-            }
-            list.sortedWith(compareByDescending<Note> { it.isPinned }.thenByDescending { it.timestamp })
-        } catch (e: Exception) {
-            getInitialNotes()
+    fun toggleTask(id: String) {
+        _tasks.value = _tasks.value.map {
+            if (it.id == id) it.copy(isCompleted = !it.isCompleted) else it
         }
     }
 
-    fun saveNotes(notes: List<Note>) {
-        val jsonArray = JSONArray()
-        notes.forEach { note ->
-            val obj = JSONObject().apply {
-                put("id", note.id)
-                put("title", note.title)
-                put("content", note.content)
-                put("category", note.category)
-                put("colorIndex", note.colorIndex)
-                put("isPinned", note.isPinned)
-                put("timestamp", note.timestamp)
-            }
-            jsonArray.put(obj)
-        }
-        prefs.edit().putString(KEY_NOTES, jsonArray.toString()).apply()
+    fun deleteTask(id: String) {
+        _tasks.value = _tasks.value.filter { it.id != id }
     }
 
-    private fun getInitialNotes(): List<Note> {
-        return listOf(
-            Note(
-                title = "ZiyoNotes Pro'ga xush kelibsiz! 🔥",
-                content = "Bu sizning eng zo'r yordamchingiz. Qaydlar yozing, ularni pin qiling va ranglar bilan bezang!",
-                category = "Muhim",
-                colorIndex = 0,
-                isPinned = true
-            ),
-            Note(
-                title = "Loyihalar ro'yxati 🚀",
-                content = "1. Android ilovalar yaratish\n2. AI muhandisligi\n3. Startapni rivojlantirish",
-                category = "Ish",
-                colorIndex = 1,
-                isPinned = true
-            ),
-            Note(
-                title = "Bugungi xaridlar 🛒",
-                content = "- Sut\n- Non\n- Mevalar\n- Qahva donachalari",
-                category = "Shaxsiy",
-                colorIndex = 2,
-                isPinned = false
-            ),
-            Note(
-                title = "Yangi g'oya 💡",
-                content = "O'zbek tilida ishlaydigan mukammal ovozli yordamchi bot yaratish.",
-                category = "G'oyalar",
-                colorIndex = 3,
-                isPinned = false
+    fun setFilter(category: String) {
+        _filter.value = category
+    }
+}
+
+// --- UI COMPONENTS ---
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ZiyoTaskApp() {
+    val viewModel = remember { TaskViewModel() }
+    val tasks by viewModel.tasks.collectAsState()
+    val filter by viewModel.filter.collectAsState()
+
+    var showDialog by remember { mutableStateOf(false) }
+    var newTitle by remember { mutableStateOf("") }
+    var newCategory by remember { mutableStateOf("Dasturlash") }
+
+    val categories = listOf("Hammasi", "Dasturlash", "Salomatlik", "Shaxsiy", "Dizayn")
+
+    val filteredTasks = remember(tasks, filter) {
+        if (filter == "Hammasi") tasks else tasks.filter { it.category == filter }
+    }
+
+    val primaryGradient = Brush.horizontalGradient(
+        colors = listOf(Color(0xFF6366F1), Color(0xFF8B5CF6), Color(0xFFEC4899))
+    )
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(primaryGradient),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Star, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text("ZIYO PRIME TASK", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+                            Text("Senior AI Assistant", fontSize = 11.sp, color = Color.White.copy(alpha = 0.7f))
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF0F172A))
             )
-        )
-    }
-}
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { showDialog = true },
+                containerColor = Color(0xFF6366F1),
+                contentColor = Color.White,
+                shape = CircleShape
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Yangi vazifa")
+            }
+        },
+        containerColor = Color(0xFF0B0F19)
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .background(Color(0xFF0B0F19))
+        ) {
+            // Filter Chips
+            ScrollableTabRow(
+                selectedTabIndex = categories.indexOf(filter),
+                edgePadding = 16.dp,
+                containerColor = Color.Transparent,
+                divider = {}
+            ) {
+                categories.forEach { cat ->
+                    val selected = filter == cat
+                    Tab(
+                        selected = selected,
+                        onClick = { viewModel.setFilter(cat) },
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(if (selected) Color(0xFF6366F1) else Color(0xFF1E293B))
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = cat,
+                                color = if (selected) Color.White else Color.Gray,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+            }
 
-// --- CENTRAL VIEWMODEL ---
-class NotesViewModel(context: Context) {
-    private val repository = NotesRepository(context)
-    
-    private val _notes = MutableStateFlow<List<Note>>(repository.loadNotes())
-    val notes: StateFlow<List<Note>> = _notes.asStateFlow()
+            Spacer(modifier = Modifier.height(8.dp))
 
-    private val _searchQuery = MutableStateFlow("")
-    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
-
-    private val _selectedCategory = MutableStateFlow(NoteCategory.ALL)
-    val selectedCategory: StateFlow<NoteCategory> = _selectedCategory.asStateFlow()
-
-    fun updateSearchQuery(query: String) {
-        _searchQuery.value = query
-    }
-
-    fun updateCategory(category: NoteCategory) {
-        _selectedCategory.value = category
-    }
-
-    fun addNote(title: String, content: String, category: String, colorIndex: Int) {
-        val newNote = Note(
-            title = title.ifBlank { "Nomsiz qayd" },
-            content = content,
-            category = category,
-            colorIndex = colorIndex
-        )
-        val updated = listOf(newNote) + _notes.value
-        updateAndSave(updated)
-    }
-
-    fun updateNote(id: String, title: String, content: String, category: String, colorIndex: Int) {
-        val updated = _notes.value.map { note ->
-            if (note.id == id) {
-                note.copy(
-                    title = title.ifBlank { "Nomsiz qayd" },
-                    content = content,
-                    category = category,
-                    colorIndex = colorIndex,
-                    timestamp = System.currentTimeMillis()
-                )
-            } else note
+            // Task List
+            if (filteredTasks.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(64.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("Vazifalar topilmadi, bro!", color = Color.Gray, fontSize = 16.sp)
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .weight(1f)
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(filteredTasks, key = { it.id }) { task ->
+                        TaskCard(task = task, onToggle = { viewModel.toggleTask(task.id) }, onDelete = { viewModel.deleteTask(task.id) })
+                    }
+                }
+            }
         }
-        updateAndSave(updated)
-    }
 
-    fun deleteNote(id: String) {
-        val updated = _notes.value.filter { it.id != id }
-        updateAndSave(updated)
-    }
-
-    fun togglePin(id: String) {
-        val updated = _notes.value.map { note ->
-            if (note.id == id) note.copy(isPinned = !note.isPinned) else note
-        }.sortedWith(compareByDescending<Note> { it.isPinned }.thenByDescending { it.timestamp })
-        updateAndSave(updated)
-    }
-
-    private fun updateAndSave(newList: List<Note>) {
-        val sorted = newList.sortedWith(compareByDescending<Note> { it.isPinned }.thenByDescending { it.timestamp })
-        _notes.value = sorted
-        repository.saveNotes(sorted)
+        // Add Task Dialog
+        if (showDialog) {
+            AlertDialog(
+                onDismissRequest = { showDialog = false },
+                containerColor = Color(0xFF1E293B),
+                title = { Text("Yangi vazifa qo'shish", color = Color.White) },
+                text = {
+                    Column {
+                        OutlinedTextField(
+                            value = newTitle,
+                            onValueChange = { newTitle = it },
+                            placeholder = { Text("Vazifa nomi...", color = Color.Gray) },
+                            singleLine = true,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = Color(0xFF6366F1),
+                                unfocusedBorderColor = Color.Gray,
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White
+                            )
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text("Kategoriya:", color = Color.Gray, fontSize = 12.sp)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            listOf("Dasturlash", "Salomatlik", "Shaxsiy").forEach { cat ->
+                                val isSel = newCategory == cat
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(if (isSel) Color(0xFF6366F1) else Color(0xFF0F172A))
+                                        .clickable { newCategory = cat }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) {
+                                    Text(cat, color = if (isSel) Color.White else Color.Gray, fontSize = 11.sp)
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            viewModel.addTask(newTitle, newCategory)
+                            newTitle = ""
+                            showDialog = false
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6366F1))
+                    ) {
+                        Text("Qo'shish", color = Color.White)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDialog = false }) {
+                        Text("Bekor qilish", color = Color.Gray)
+                    }
+                }
+            )
+        }
     }
 }
-```
 
-Bro, poydevor qurib bo'lindi. Hozir esa ushbu arxitekturaga asoslangan to'liq **Native Android APK** yaratish jarayonini boshlayman! 
-
-BUILD_NATIVE: ZiyoNotes Pro | Zamonaviy va mukammal eslatmalar ilovasi, qidiruv, kategoriyalar, rangli kartochkalar va localStorage abadiy xotira bilan.
+@Composable
+fun TaskCard(task: TaskItem, onToggle: () -> Unit, onDelete: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = task.isCompleted,
+                onCheckedChange = { onToggle() },
+                colors = CheckboxDefaults.colors(
+                    checkedColor = Color(0xFF6366F1),
+                    uncheckedColor = Color.Gray
+                )
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = task.title,
+                    color = if (task.isCompleted) Color.Gray else Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color(0xFF0F172A))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(task.category, color = Color(0xFF8B5CF6), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(task.date, color = Color.Gray, fontSize = 10.sp)
+                }
+            }
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Default.Delete, contentDescription = "O'chirish", tint = Color.Gray.copy(alpha = 0.6f))
+            }
+        }
+    }
+}
