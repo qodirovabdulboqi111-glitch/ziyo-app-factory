@@ -6,19 +6,14 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
-
-
-
-
-
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.view.*
+import android.widget.*
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-
-
-
-
-
-import android.widget.*
 import kotlinx.coroutines.*
 
 
@@ -29,7 +24,7 @@ class MainActivity : Activity(), CoroutineScope by MainScope() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        dbHelper = NoteDbHelper.getInstance(this)
+        dbHelper = NoteDbHelper(this)
 
         val rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -152,11 +147,6 @@ class MainActivity : Activity(), CoroutineScope by MainScope() {
 
     override fun onDestroy() {
         super.onDestroy()
-        cancel() // Coroutines xotira sizishining oldini olish uchun
+        cancel()
     }
 }
-```
-
-BUILD_NATIVE: ZiyoNotesPro | To'liq optimizatsiyalashgan, Singleton ma'lumotlar bazasi, Coroutines orqali Main Thread bloklanishidan himoyalangan va qorong'i rejim uchun maxsus moslashtirilgan zamonaviy Native Android Eslatmalar ilovasi.
-
-Bro, marhamat! Kod to'liq pishgan, xavfsiz va ishlashga tayyor. Yana qanday ilova yoki yechim kerak bo'lsa, darhol ayt  ZIYO PRIME doim yordamga tayyor!
