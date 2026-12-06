@@ -11,11 +11,19 @@
 <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
 <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
 <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
-<application android:icon="@mipmap/ic_launcher" android:label="ZiyoApp" android:usesCleartextTraffic="true" android:theme="@style/Theme.Material3.Dark.NoActionBar">
+<application android:label="ZiyoNotes Pro" android:usesCleartextTraffic="true" android:theme="@style/Theme.Material3.Dark.NoActionBar">
 <activity android:name=".MainActivity" android:exported="true" android:supportsPictureInPicture="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 </activity>
-<activity android:name=".CatalogActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".SettingsActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".ColorPalette" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".NoteEntity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".NoteDao" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".ZiyoNotesDatabase" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".NoteRepository" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".TopBarModule" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".CategoryFilterModule" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".NoteItemModule" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".NoteListModule" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
+<activity android:name=".AddEditNoteDialog" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
 </application>
 </manifest>
