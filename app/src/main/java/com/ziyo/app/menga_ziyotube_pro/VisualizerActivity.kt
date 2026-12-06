@@ -209,6 +209,3 @@ class AudioVisualizerView(context: Context) : View(context) {
         }
     }
 }
-```
-
-Hammasi joyida, bro! Hozir kompilyatsiyadan muammosiz o'tadi! 🚀
