@@ -6,6 +6,7 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
+
 import android.app.*
 import android.content.*
 import android.graphics.*
@@ -197,13 +198,40 @@ class MainActivity : AppCompatActivity() {
         RecyclerView.Adapter<NotesAdapter.NoteViewHolder>() {
 
         class NoteViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-            val title: TextView = view.findViewById(android.R.id.text1)
-            val subtitle: TextView = view.findViewById(android.R.id.text2)
+            val title: TextView = view.findViewById(101)
+            val subtitle: TextView = view.findViewById(102)
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): NoteViewHolder {
-            val view = LayoutInflater.from(parent.context).inflate(android.R.layout.simple_list_item_2, parent, false)
-            return NoteViewHolder(view)
+            val context = parent.context
+            val layout = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(32, 24, 32, 24)
+                layoutParams = RecyclerView.LayoutParams(
+                    RecyclerView.LayoutParams.MATCH_PARENT,
+                    RecyclerView.LayoutParams.WRAP_CONTENT
+                ).apply { setMargins(0, 8, 0, 8) }
+                setBackgroundColor(0xFFFFFFFF.toInt())
+            }
+
+            val titleView = TextView(context).apply {
+                id = 101
+                textSize = 18f
+                setTextColor(0xFF212529.toInt())
+                setTypeface(null, Typeface.BOLD)
+            }
+
+            val subtitleView = TextView(context).apply {
+                id = 102
+                textSize = 14f
+                setTextColor(0xFF6C757D.toInt())
+                setPadding(0, 8, 0, 0)
+            }
+
+            layout.addView(titleView)
+            layout.addView(subtitleView)
+
+            return NoteViewHolder(layout)
         }
 
         override fun onBindViewHolder(holder: NoteViewHolder, position: Int) {
