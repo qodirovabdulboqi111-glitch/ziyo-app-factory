@@ -43,7 +43,4 @@
 <activity android:name=".SpeedController" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
 <activity android:name=".SplashActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
 <activity android:name=".SubtitleManager" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".TopChartsAdapter" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".VideoRepository" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".VisualizerView" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
 </application></manifest>
