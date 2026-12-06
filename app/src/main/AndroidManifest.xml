@@ -17,7 +17,6 @@
 </activity>
 <activity android:name=".NoteDbHelper" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
 <activity android:name=".NoteCardModule" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
-<activity android:name=".NoteDialogModule" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
 <activity android:name=".SearchModule" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>
 </application>
 </manifest>
