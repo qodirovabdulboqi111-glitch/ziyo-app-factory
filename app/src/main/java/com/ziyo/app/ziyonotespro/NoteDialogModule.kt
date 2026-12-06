@@ -7,29 +7,14 @@ import android.view.*
 import android.widget.*
 
 
-
-
-
-
-import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteOpenHelper
-
-
-
-
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.view.*
 import android.widget.*
 import java.text.SimpleDateFormat
 import java.util.*
-
-class NoteDbHelper(context: Context) : SQLiteOpenHelper(context, "ziyo_notes.db", null, 1) {
-    override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, content TEXT, date TEXT)")
-    }
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        db.execSQL("DROP TABLE IF EXISTS notes")
-        onCreate(db)
-    }
-}
 
 class MainActivity : Activity() {
     private lateinit var dbHelper: NoteDbHelper
