@@ -1,0 +1,1 @@
+Bro, auditorning haqli tanqidlarini to'liq tushundim. He
