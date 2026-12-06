@@ -54,7 +54,7 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
             val w = writableDatabase
             val samples = listOf(
                 arrayOf("Mobil ilova yaratish", "Ziyo Prime bilan Android APK yig'ish", "Ish", "95.0", "15.10.2023"),
-                exams("Kotlin asoslari", "Coroutines va Flow tushunchalarini o'rganish", "O'qish", "80.0", "16.10.2023"),
+                arrayOf("Kotlin asoslari", "Coroutines va Flow tushunchalarini o'rganish", "O'qish", "80.0", "16.10.2023"),
                 arrayOf("Startap g'oyasi", "Sun'iy intellekt yordamida matnlar tahlili", "G'oya", "100.0", "17.10.2023"),
                 arrayOf("Sport zali", "Haftasiga 3 marta kardio mashg'ulotlar", "Shaxsiy", "70.0", "18.10.2023")
             )
@@ -71,8 +71,6 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         }
         cursor.close()
     }
-
-    private fun exams(t: String, sub: String, cat: String, v: String, d: String) = arrayOf(t, sub, cat, v, d)
 
     fun getAllRecords(query: String): Cursor {
         val db = readableDatabase
@@ -95,7 +93,7 @@ class AppDatabase(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         db.insert(TABLE_NAME, null, cv)
     }
 
-    fun deleteRecord(id: Int) {
+    fun deleteRecord(id: Long) {
         val db = writableDatabase
         db.delete(TABLE_NAME, "id = ?", arrayOf(id.toString()))
     }
@@ -276,7 +274,7 @@ class MainActivity : AppCompatActivity() {
 
         if (cursor.moveToFirst()) {
             do {
-                val id = cursor.getInt(cursor.getColumnIndexOrThrow("id"))
+                val id = cursor.getLong(cursor.getColumnIndexOrThrow("id"))
                 val title = cursor.getString(cursor.getColumnIndexOrThrow("title"))
                 val subtitle = cursor.getString(cursor.getColumnIndexOrThrow("subtitle"))
                 val category = cursor.getString(cursor.getColumnIndexOrThrow("category"))
@@ -298,7 +296,7 @@ class MainActivity : AppCompatActivity() {
         tvStats.text = "📊 Jami yozuvlar: $count ta | Faol kategoriya: $currentCategory"
     }
 
-    private fun createRecordCard(id: Int, title: String, subtitle: String, category: String, valueNum: Double, dateStr: String): View {
+    private fun createRecordCard(id: Long, title: String, subtitle: String, category: String, valueNum: Double, dateStr: String): View {
         val cardLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(28, 28, 28, 28)
@@ -381,7 +379,6 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener {
                 dbHelper.deleteRecord(id)
                 loadRecords(searchInput.text.toString())
-                // XATO TUZATILDI: Toast.INSTANCE o'rniga Toast.makeText ishlatildi
                 Toast.makeText(this@MainActivity, "Muvaffaqiyatli o'chirildi", Toast.LENGTH_SHORT).show()
             }
         }
@@ -437,6 +434,3 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 }
-```
-
-Bro, dastur tayyor! Hech qanday xatolarsiz, to'g'ridan-to'g'ri Android Studio'ga tashlab APK yig'ishing mumkin. Agarda boshqa ilova yoki funksiya kerak bo'lsa, darhol ayt, zudlik bilan hal qilamiz!
