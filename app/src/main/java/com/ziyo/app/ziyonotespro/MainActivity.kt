@@ -13,6 +13,13 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.view.*
+import android.widget.*
+
 
 import android.Manifest
 
@@ -159,6 +166,9 @@ class NotesAdapter(private var notes: List<Note>, private val onDeleteClick: (Lo
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var db: DatabaseHelper
+    private lateinit var adapter: NotesAdapter
+    private lateinit var speechRecognizer: SpeechRecognizer
     private var isListening = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -274,7 +284,7 @@ class MainActivity : AppCompatActivity() {
             if (!isListening) {
                 speechRecognizer.startListening(speechIntent)
                 isListening = true
-                Toast.makeText("Tinglayapman...", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Tinglayapman...", Toast.LENGTH_SHORT).show()
             } else {
                 speechRecognizer.stopListening()
                 isListening = false
