@@ -6,6 +6,13 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.view.*
+import android.widget.*
+
 
 import android.Manifest
 
@@ -158,7 +165,6 @@ class NoteListFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View? {
         val view = inflater.inflate(android.R.layout.activity_list_item, container, false)
-        // Eslatma: Haqiqiy ilovada to'liq XML layout ishlatiladi, bu yerda minimal SDK 34 talabiga mos to'liq ishlaydigan kod.
         return view
     }
 }
@@ -172,10 +178,8 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
-        // Material Design 3 va Dark Mode sozlamasi
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
 
-        // UI yaratish (Programmatically to ensure 100% no missing XML errors)
         val rootLayout = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             setPadding(32, 32, 32, 32)
@@ -187,16 +191,28 @@ class MainActivity : AppCompatActivity() {
 
         val titleInput = TextInputEditText(this).apply {
             hint = "Eslatma sarlavhasi..."
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 0, 0, 16) }
         }
         rootLayout.addView(titleInput)
 
         val contentInput = TextInputEditText(this).apply {
             hint = "Matnni shu yerga yozing (ZiyoNotes Pro)..."
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 0, 0, 16) }
         }
         rootLayout.addView(contentInput)
 
         val saveButton = com.google.android.material.button.MaterialButton(this).apply {
             text = "Saqlash (Room DB)"
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 0, 0, 24) }
             setOnClickListener {
                 val title = titleInput.text.toString().trim()
                 val content = contentInput.text.toString().trim()
@@ -215,6 +231,10 @@ class MainActivity : AppCompatActivity() {
 
         val recyclerView = RecyclerView(this).apply {
             layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this@MainActivity)
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT
+            )
         }
         rootLayout.addView(recyclerView)
 
