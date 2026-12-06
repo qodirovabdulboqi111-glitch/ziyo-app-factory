@@ -1,20 +1,8 @@
 package com.ziyo.app.ziyonotes_pro
 import android.app.*
 import android.content.*
-import android.graphics.*
-import android.os.*
-import android.view.*
-import android.widget.*
-
-import android.app.*
-import android.content.*
-import android.graphics.*
-import android.os.*
-import android.view.*
-import android.widget.*
-
-import android.app.*
-import android.content.*
+import android.database.*
+import android.database.sqlite.*
 import android.graphics.*
 import android.os.*
 import android.view.*
@@ -42,21 +30,21 @@ class AppDatabase(ctx: Context) : SQLiteOpenHelper(ctx, "ziyo_data.db", null, 1)
     fun deleteRecord(id: Long) { writableDatabase.delete("records", "id=?", arrayOf(id.toString())) }
     fun seedIfEmpty() {
         if (getAllRecords().isEmpty()) {
-            addRecord("Dasturlash asoslari", "Kotlin va Java tillarini o'rganish bo'yicha boshlang'ich reja va eslatmalar.", "Ta'lim", 0.0, "2026-12-01");
-            addRecord("Kunlik rejalar", "Bugungi bajarilishi kerak bo'lgan muhim vazifalar ro'yxati.", "Shaxsiy", 0.0, "2026-12-02");
-            addRecord("Sun'iy intellekt", "AI muhandisligi va neyrotarmoqlar bo'yicha qiziqarli g'oyalar.", "Texnologiya", 0.0, "2026-12-03");
-            addRecord("Biznes g'oyalar", "IT sohasida o'z стартапиmni boshlash uchun qadamlar.", "Biznes", 1500000.0, "2026-12-04");
-            addRecord("Kitoblar ro'yxati", "Kelgusi oyda o'qib chiqilishi kerak bo'lgan badiiy va ilmiy kitoblar.", "Mutolaa", 120000.0, "2026-12-05");
-            addRecord("Sport mashqlari", "Har kuni ertalab bajariladigan fitness va jismoniy tarbiya majmui.", "Salomatlik", 0.0, "2026-12-06");
-            addRecord("Moliya hisobi", "Oylik daromadlar va xarajatlar taqsimoti, tejalgan mablag'lar.", "Moliya", 450000.0, "2026-12-06");
-            addRecord("Loyihalar arxitekturasi", "Android ilovalari uchun eng yaxshi dizayn naqshlari va toza kod tamoyillari.", "Dasturlash", 0.0, "2026-12-06");
-            addRecord("Ingliz tili so'zlari", "Har kuni yodlanishi kerak bo'lgan yangi akademik va biznes so'zlar.", "Ta'lim", 0.0, "2026-12-06");
-            addRecord("Oshxona masalliqlari", "Dam olish kunida tayyorlanadigan milliy taomlar ro'yxati.", "Uy", 85000.0, "2026-12-06");
-            addRecord("Sayohat rejalari", "Yozgi ta'tilda Samarqand va Buxoroga sayohat uyushtirish.", "Sayohat", 2500000.0, "2026-12-06");
-            addRecord("Sovg'alar ro'yxati", "Yaqinlar uchun tug'ilgan kunga olinadigan sovg'alar g'oyasi.", "Shaxsiy", 300000.0, "2026-12-06");
-            addRecord("Server sozlamalari", "Linux VPS serverida Docker va Nginx ni to'g'ri sozlash bo'yicha qo'llanma.", "Texnologiya", 0.0, "2026-12-06");
-            addRecord("Musiqaakkordlari", "Gitarada chalinadigan yangi o'zbekcha qo'shiqlar akkordlari.", X, 0.0, "2026-12-06");
-            addRecord("G'oyalar banki", "Kelajakda amalga oshiriladigan global loyihalar va innovatsiyalar.", "Biznes", 10000000.0, "2026-12-06");
+            addRecord("O'zbekiston bo'ylab sayohat rejasi", "Xiva, Buxoro va Samarqandga yillik oilaviy sayohat xarajatlari va manzillar ro'yxati.", "Shaxsiy", 2500000.0, "2026-05-10");
+            addRecord("Dasturlash darslari taqvimi", "Kotlin va Jetpack Compose bo'yicha har hafta bajariladigan amaliy vazifalar.", "Ta'lim", 0.0, "2026-03-01");
+            addRecord("Uy uchun oziq-ovqat mahsulotlari", "Bozordan xarid qilinishi kerak bo'lgan masalliqlar va ularning taxminiy narxlari.", "Bozor", 450000.0, "2026-02-15");
+            addRecord("Mobil ilova g'oyalari", "Sun'iy intellekt yordamida ishlaydigan yangi startap loyihalar konsepsiyasi.", "Biznes", 1200000.0, "2026-06-20");
+            addRecord("Kitoblar mutolaasi", "2026-yilda o'qib chiqilishi kerak bo'lgan badiiy va ilmiy kitoblar ro'yxati.", "Shaxsiy", 150000.0, "2026-01-10");
+            addRecord("Fitnes va sport mashqlari", "Har kuni bajariladigan ertalabki badantarbiya va yugurish mashqlari rejasi.", "Salomatlik", 0.0, "2026-02-01");
+            addRecord("Avtomobil texnik ko'rigi", "Moshina moyini almashtirish, tormoz tizimini tekshirish va sug'urta muddati.", "Transport", 850000.0, "2026-04-12");
+            addRecord("Yangi oy uchun byudjet", "Kirim va chiqimlar balansini hisob-kitob qilish hamda jamg'arma rejalari.", "Moliya", 5000000.0, "2026-03-01");
+            addRecord("Dasturiy ta'minot litsenziyalari", "Foydalaniladigan IDE, server va bulutli xizmatlar uchun oylik to'lovlar ro'yxati.", "Biznes", 350000.0, "2026-03-05");
+            addRecord("Ingliz tili lug'ati", "Yodlanishi kerak bo'lgan IT sohasidagi yangi inglizcha atamalar va iboralar.", "Ta'lim", 0.0, "2026-02-28");
+            addRecord("Uy ta'mirlash ishlari", "Oshxona va mehmonxona uchun zarur bo'lgan qurilish materiallari narxlari.", "Uy", 3200000.0, "2026-07-15");
+            addRecord("Sovg'alar ro'yxati", "Yaqin qarindoshlarning tug'ilgan kunlari va ular uchun mo'ljallangan sovg'alar.", "Shaxsiy", 600000.0, "2026-04-05");
+            addRecord("Tezyordam va dorixona", "Uy sharoitida doim bo'lishi kerak bo'lgan birinchi yordam dorilari.", "Salomatlik", 200000.0, "2026-01-20");
+            addRecord("Server zaxira nusxasi (Backup)", "Barcha muhim bazalar va shaxsiy fayllarni bulutga ko'chirish sanalari.", "Texnologiya", 0.0, "2026-02-18");
+            addRecord("Dam olish kuni rejalari", "Shanba va yakshanba kunlari oila bilan tabiat qo'yniga chiqish uchun masalliqlar.", "Dam olish", 300000.0, "2026-02-22");
         }
     }
 }
